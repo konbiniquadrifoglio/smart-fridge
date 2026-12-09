@@ -17,7 +17,7 @@ export default function AppShell() {
 
   // PWA: Service Worker 登録
   useEffect(() => {
-    if ("serviceWorker" in navigator && window.isSecureContext) {
+    if ("serviceWorker" in navigator && window.isSecureContext && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
