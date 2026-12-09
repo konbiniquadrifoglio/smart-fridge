@@ -1,0 +1,66 @@
+export const STORAGES = ["冷蔵", "冷凍", "野菜室"] as const;
+export type Storage = (typeof STORAGES)[number];
+
+export const CATEGORIES = ["肉・魚", "野菜・果物", "乳製品・卵", "調味料・その他"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const CATEGORY_EMOJI: Record<Category, string> = {
+  "肉・魚": "🥩",
+  "野菜・果物": "🥬",
+  "乳製品・卵": "🥛",
+  "調味料・その他": "🧂",
+};
+
+export interface Member {
+  id: string;
+  emoji: string;
+  name: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: Category;
+  storage: Storage;
+  /** 賞味期限 YYYY-MM-DD（ローカル日付） */
+  expiresOn: string;
+  addedBy: string;
+  createdAt: string;
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  addedBy: string;
+  createdAt: string;
+  done: boolean;
+  boughtBy?: string;
+  boughtAt?: string;
+  movedToFridge?: boolean;
+}
+
+export interface ActivityLog {
+  id: string;
+  type: "bought" | "fridge";
+  memberId: string;
+  memberEmoji: string;
+  memberName: string;
+  item: string;
+  at: string;
+}
+
+export interface AppData {
+  members: Member[];
+  inventory: InventoryItem[];
+  shopping: ShoppingItem[];
+  logs: ActivityLog[];
+}
+
+/** AI解析・手入力で共通の「登録前」食材 */
+export interface DraftFood {
+  key: string;
+  name: string;
+  category: Category;
+  storage: Storage;
+  daysUntilExpiry: number;
+}

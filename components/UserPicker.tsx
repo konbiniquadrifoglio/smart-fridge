@@ -1,0 +1,115 @@
+"use client";
+import { useState } from "react";
+import { Check, Pencil, Plus, X } from "lucide-react";
+import { useStore } from "@/lib/store";
+
+const EMOJIS = ["🧑", "👩", "👨", "👧", "👦", "👵", "👴", "🧒", "👶", "🧑‍🍳", "🐶", "🐱"];
+const nextEmoji = (e: string) => EMOJIS[(EMOJIS.indexOf(e) + 1) % EMOJIS.length];
+
+export default function UserPicker({ firstTime }: { firstTime: boolean }) {
+  const { data, currentUser, selectUser, closePicker, addMember, updateMember, clearSample } = useStore();
+  const [editing, setEditing] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmoji, setNewEmoji] = useState("👧");
+
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-cream px-5 pb-10 pt-safe">
+      <div className="mx-auto w-full max-w-md">
+        <div className="flex items-center justify-between pt-6">
+          <h1 className="text-3xl font-extrabold text-leaf-700">使う人を選んでね</h1>
+          {!firstTime && currentUser && (
+            <button onClick={closePicker} aria-label="閉じる" className="grid h-12 w-12 place-items-center rounded-full bg-stone-200">
+              <X className="h-6 w-6" />
+            </button>
+          )}
+        </div>
+        <p className="mt-2 text-base text-stone-600">
+          {editing ? "絵文字をタップで変更、名前を書き換えられます。" : "ログインは要りません。この端末が覚えておきます。"}
+        </p>
+
+        <div className="mt-6 flex flex-col gap-4">
+          {data.members.map((m) =>
+            editing ? (
+              <div key={m.id} className="flex items-center gap-3 rounded-3xl border-2 border-stone-200 bg-white p-3">
+                <button
+                  onClick={() => updateMember(m.id, { emoji: nextEmoji(m.emoji) })}
+                  className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-leaf-50 text-4xl"
+                  aria-label="絵文字を変える"
+                >
+                  {m.emoji}
+                </button>
+                <input
+                  value={m.name}
+                  onChange={(e) => updateMember(m.id, { name: e.target.value })}
+                  maxLength={10}
+                  className="h-14 min-w-0 flex-1 rounded-xl border-2 border-stone-300 px-3 text-xl font-bold outline-none focus:border-leaf-500"
+                />
+              </div>
+            ) : (
+              <button
+                key={m.id}
+                onClick={() => selectUser(m.id)}
+                className={`flex h-24 items-center gap-5 rounded-3xl border-2 px-6 text-left shadow-sm active:scale-[0.98] ${
+                  currentUser?.id === m.id ? "border-leaf-600 bg-leaf-50" : "border-stone-200 bg-white"
+                }`}
+              >
+                <span className="text-5xl">{m.emoji}</span>
+                <span className="flex-1 text-2xl font-extrabold">{m.name}</span>
+                {currentUser?.id === m.id && <Check className="h-8 w-8 text-leaf-600" />}
+              </button>
+            )
+          )}
+
+          {editing && (
+            <div className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-leaf-500 bg-white p-3">
+              <button
+                onClick={() => setNewEmoji(nextEmoji(newEmoji))}
+                className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-leaf-50 text-4xl"
+                aria-label="絵文字を変える"
+              >
+                {newEmoji}
+              </button>
+              <input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="名前（例：おばあちゃん）"
+                maxLength={10}
+                className="h-14 min-w-0 flex-1 rounded-xl border-2 border-stone-300 px-3 text-lg outline-none focus:border-leaf-500"
+              />
+              <button
+                onClick={() => {
+                  addMember(newName, newEmoji);
+                  setNewName("");
+                }}
+                disabled={!newName.trim()}
+                className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-leaf-600 text-white disabled:opacity-40"
+                aria-label="家族を追加"
+              >
+                <Plus className="h-7 w-7" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button
+          onClick={() => setEditing(!editing)}
+          className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white text-lg font-bold text-stone-700"
+        >
+          {editing ? <Check className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
+          {editing ? "できた" : "名前を変える・家族を追加"}
+        </button>
+
+        {!editing && (
+          <button
+            onClick={() => {
+              if (confirm("冷蔵庫・買い物リスト・履歴のサンプルデータをすべて消します。よろしいですか？")) clearSample();
+            }}
+            className="mt-6 w-full text-center text-sm text-stone-500 underline"
+          >
+            サンプルデータを全部消す
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,280 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { addDays, addDaysFromToday } from "./dates";
+import { guessFood } from "./guess";
+import { uid } from "./id";
+import { emptyData, sampleData, DEFAULT_MEMBERS } from "./seed";
+import { fetchAll, isRemote, pushDiff, subscribe } from "./remote";
+import type { ActivityLog, AppData, DraftFood, InventoryItem, Member, ShoppingItem } from "./types";
+
+/**
+ * ローカル（localStorage）実装。
+ * Supabase接続時は、この Store の各アクションを lib/supabase 側のリポジトリ呼び出しに
+ * 差し替えるだけで画面側は変更不要になる想定。
+ */
+const DATA_KEY = "sf:data:v1";
+const USER_KEY = "sf:currentUser";
+
+interface Store {
+  ready: boolean;
+  /** Supabase同期の失敗メッセージ（なければnull） */
+  syncError: string | null;
+  remote: boolean;
+  data: AppData;
+  currentUser: Member | null;
+  pickerOpen: boolean;
+  openPicker: () => void;
+  closePicker: () => void;
+  selectUser: (id: string) => void;
+  addMember: (name: string, emoji: string) => void;
+  updateMember: (id: string, patch: Partial<Pick<Member, "name" | "emoji">>) => void;
+  clearSample: () => void;
+  memberById: (id: string) => Member | undefined;
+  addInventory: (drafts: DraftFood[]) => void;
+  useUp: (id: string) => InventoryItem | undefined;
+  moveToFreezer: (id: string) => void;
+  addShopping: (name: string) => "added" | "duplicate" | "invalid";
+  removeShopping: (id: string) => void;
+  toggleBought: (id: string) => ShoppingItem | undefined;
+  moveBoughtToFridge: (id: string) => InventoryItem | undefined;
+  /** 他端末（他タブ）の購入ログが届いたときのコールバック登録 */
+  onRemoteLog: (cb: (log: ActivityLog) => void) => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("StoreProvider missing");
+  return s;
+}
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [data, setData] = useState<AppData>(emptyData());
+  const [userId, setUserId] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const dataRef = useRef(data);
+  const userRef = useRef<string | null>(null);
+  const remoteCb = useRef<(log: ActivityLog) => void>(() => {});
+
+  const commit = useCallback((fn: (d: AppData) => AppData) => {
+    const prev = dataRef.current;
+    const next = fn(prev);
+    dataRef.current = next;
+    setData(next);
+    if (isRemote) {
+      // 書き込みは直列化（Realtime再取得が未反映の変更を巻き戻さないため）
+      queue.current = queue.current
+        .then(() => pushDiff(prev, next))
+        .then(() => setSyncError(null))
+        .catch((e) => setSyncError(String(e?.message ?? e)));
+    } else {
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(next));
+      } catch {}
+    }
+  }, []);
+
+  // 初期読み込み
+  useEffect(() => {
+    const finish = (d: AppData) => {
+      dataRef.current = d;
+      setData(d);
+      const u = localStorage.getItem(USER_KEY);
+      userRef.current = u && d.members.some((m) => m.id === u) ? u : null;
+      setUserId(userRef.current);
+      setReady(true);
+    };
+
+    if (isRemote) {
+      let off = () => {};
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let dead = false;
+      const reload = async () => {
+        await queue.current; // 自分の未送信の書き込みが終わってから取得
+        const next = await fetchAll();
+        if (dead) return;
+        const known = new Set(dataRef.current.logs.map((l) => l.id));
+        next.logs.filter((l) => !known.has(l.id)).forEach((l) => remoteCb.current(l));
+        dataRef.current = next;
+        setData(next);
+        setSyncError(null);
+      };
+      (async () => {
+        try {
+          let d = await fetchAll();
+          if (d.members.length === 0) {
+            // 初回: 既定の家族メンバーをDBに登録
+            const seeded = { ...d, members: DEFAULT_MEMBERS };
+            await pushDiff(d, seeded);
+            d = seeded;
+          }
+          if (dead) return;
+          finish(d);
+          off = subscribe(() => {
+            clearTimeout(timer);
+            timer = setTimeout(() => reload().catch((e) => setSyncError(String(e?.message ?? e))), 150);
+          });
+        } catch (e: any) {
+          setSyncError(String(e?.message ?? e));
+          finish(emptyData());
+        }
+      })();
+      return () => {
+        dead = true;
+        clearTimeout(timer);
+        off();
+      };
+    }
+
+    let d: AppData;
+    try {
+      const raw = localStorage.getItem(DATA_KEY);
+      d = raw ? (JSON.parse(raw) as AppData) : sampleData();
+    } catch {
+      d = sampleData();
+    }
+    // 古い「買ったもの」を掃除（7日より前）
+    const limit = Date.now() - 7 * 86400000;
+    d = { ...d, shopping: d.shopping.filter((s) => !s.done || !s.boughtAt || new Date(s.boughtAt).getTime() > limit) };
+    try {
+      localStorage.setItem(DATA_KEY, JSON.stringify(d));
+    } catch {}
+    finish(d);
+  }, []);
+
+  // 別タブ・別ウィンドウの変更を即反映（Supabase Realtime の代わり）
+  useEffect(() => {
+    if (isRemote) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== DATA_KEY || !e.newValue) return;
+      try {
+        const next = JSON.parse(e.newValue) as AppData;
+        const known = new Set(dataRef.current.logs.map((l) => l.id));
+        next.logs.filter((l) => !known.has(l.id)).forEach((l) => remoteCb.current(l));
+        dataRef.current = next;
+        setData(next);
+      } catch {}
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const currentUser = useMemo(() => data.members.find((m) => m.id === userId) ?? null, [data.members, userId]);
+  const me = () => dataRef.current.members.find((m) => m.id === userRef.current);
+
+  const store: Store = {
+    ready,
+    syncError,
+    remote: isRemote,
+    data,
+    currentUser,
+    pickerOpen,
+    openPicker: () => setPickerOpen(true),
+    closePicker: () => setPickerOpen(false),
+    selectUser: (id) => {
+      userRef.current = id;
+      setUserId(id);
+      localStorage.setItem(USER_KEY, id);
+      setPickerOpen(false);
+    },
+    addMember: (name, emoji) => {
+      const n = name.trim();
+      if (!n) return;
+      commit((d) => ({ ...d, members: [...d.members, { id: uid(), emoji, name: n }] }));
+    },
+    updateMember: (id, patch) =>
+      commit((d) => ({ ...d, members: d.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
+    clearSample: () => commit((d) => ({ ...d, inventory: [], shopping: [], logs: [] })),
+    memberById: (id) => data.members.find((m) => m.id === id),
+
+    addInventory: (drafts) => {
+      const u = me();
+      if (!u || drafts.length === 0) return;
+      const now = new Date().toISOString();
+      const items: InventoryItem[] = drafts.map((x) => ({
+        id: uid(),
+        name: x.name.trim() || "食材",
+        category: x.category,
+        storage: x.storage,
+        expiresOn: addDaysFromToday(x.daysUntilExpiry),
+        addedBy: u.id,
+        createdAt: now,
+      }));
+      commit((d) => ({ ...d, inventory: [...d.inventory, ...items] }));
+    },
+    useUp: (id) => {
+      const item = dataRef.current.inventory.find((i) => i.id === id);
+      if (!item) return undefined;
+      commit((d) => ({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }));
+      return item;
+    },
+    moveToFreezer: (id) =>
+      commit((d) => ({
+        ...d,
+        inventory: d.inventory.map((i) =>
+          i.id === id && i.storage !== "冷凍" ? { ...i, storage: "冷凍", expiresOn: addDays(i.expiresOn, 20) } : i
+        ),
+      })),
+
+    addShopping: (name) => {
+      const u = me();
+      const n = name.trim();
+      if (!u || !n) return "invalid";
+      if (dataRef.current.shopping.some((s) => !s.done && s.name === n)) return "duplicate";
+      const item: ShoppingItem = { id: uid(), name: n, addedBy: u.id, createdAt: new Date().toISOString(), done: false };
+      commit((d) => ({ ...d, shopping: [item, ...d.shopping] }));
+      return "added";
+    },
+    removeShopping: (id) => commit((d) => ({ ...d, shopping: d.shopping.filter((s) => s.id !== id) })),
+    toggleBought: (id) => {
+      const u = me();
+      const item = dataRef.current.shopping.find((s) => s.id === id);
+      if (!u || !item) return undefined;
+      if (item.done) {
+        // 取り消し
+        commit((d) => ({
+          ...d,
+          shopping: d.shopping.map((s) =>
+            s.id === id ? { ...s, done: false, boughtBy: undefined, boughtAt: undefined, movedToFridge: false } : s
+          ),
+        }));
+        return item;
+      }
+      const at = new Date().toISOString();
+      const log: ActivityLog = {
+        id: uid(), type: "bought", memberId: u.id, memberEmoji: u.emoji, memberName: u.name, item: item.name, at,
+      };
+      commit((d) => ({
+        ...d,
+        shopping: d.shopping.map((s) => (s.id === id ? { ...s, done: true, boughtBy: u.id, boughtAt: at } : s)),
+        logs: [log, ...d.logs].slice(0, 100),
+      }));
+      return { ...item, done: true, boughtBy: u.id, boughtAt: at };
+    },
+    moveBoughtToFridge: (id) => {
+      const u = me();
+      const item = dataRef.current.shopping.find((s) => s.id === id);
+      if (!u || !item || item.movedToFridge) return undefined;
+      const g = guessFood(item.name);
+      const inv: InventoryItem = {
+        id: uid(), name: item.name, category: g.category, storage: g.storage,
+        expiresOn: addDaysFromToday(g.days), addedBy: u.id, createdAt: new Date().toISOString(),
+      };
+      commit((d) => ({
+        ...d,
+        inventory: [...d.inventory, inv],
+        shopping: d.shopping.map((s) => (s.id === id ? { ...s, movedToFridge: true } : s)),
+      }));
+      return inv;
+    },
+    onRemoteLog: (cb) => {
+      remoteCb.current = cb;
+    },
+  };
+
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
