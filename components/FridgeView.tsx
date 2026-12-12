@@ -1,10 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Check, Snowflake } from "lucide-react";
+import { CalendarDays, Check, Snowflake, TriangleAlert, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
-import { CATEGORY_EMOJI, type InventoryItem } from "@/lib/types";
+import type { InventoryItem } from "@/lib/types";
+import { CategoryIcon, Refrigerator } from "./Pict";
 
 const TABS = ["すべて", "冷蔵", "冷凍", "野菜室"] as const;
 const STORAGE_STYLE: Record<string, string> = {
@@ -35,7 +36,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
       actionLabel: "追加する",
       onAction: () => {
         const r = addShopping(removed.name);
-        banner(r === "duplicate" ? `『${removed.name}』はすでにリストにあります` : `🛒 『${removed.name}』を買い物リストに追加しました`);
+        banner(r === "duplicate" ? `『${removed.name}』はすでにリストにあります` : `『${removed.name}』を買い物リストに追加しました`);
       },
     });
   };
@@ -67,7 +68,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
 
       {!remote && process.env.SF_TARGET !== "artifact" && (
         <button onClick={openPicker} className="surface mt-4 flex w-full items-center gap-3 p-3 text-left active:bg-leaf-50">
-          <span className="text-2xl">👨‍👩‍👧</span>
+          <Users className="h-7 w-7 text-leaf-600" />
           <span className="flex-1 text-sm font-normal leading-snug text-stone-600">
             いまはこの端末だけで使っています。家族と共有するには「使う人」→「共有・AIの設定」へ
           </span>
@@ -86,16 +87,16 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
 
       {items.length === 0 ? (
         <div className="mt-12 text-center text-stone-500">
-          <p className="text-6xl">🧊</p>
+          <Refrigerator className="mx-auto h-16 w-16 text-stone-300" strokeWidth={1.4} />
           <p className="mt-4 text-xl">ここには何も入っていません</p>
-          <p className="mt-1 text-base">下の「📷 食材を撮る」で登録できます</p>
+          <p className="mt-1 text-base">下の「食材を撮る」で登録できます</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((it) => (
             <FoodCard key={it.id} it={it} onUseUp={() => handleUseUp(it)} onFreeze={() => {
               moveToFreezer(it.id);
-              banner(`❄️ 『${it.name}』を冷凍に移しました（期限＋20日）`);
+              banner(`『${it.name}』を冷凍に移しました（期限＋20日）`);
             }} />
           ))}
         </ul>
@@ -116,7 +117,7 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
   return (
     <li className={`rounded-lg p-4 shadow-[0_8px_22px_-16px_rgba(40,35,20,.35)] ${box}`}>
       <div className="flex items-start gap-3">
-        <span className="text-4xl leading-none">{CATEGORY_EMOJI[it.category]}</span>
+        <span className="text-leaf-600"><CategoryIcon category={it.category} className="h-10 w-10" /></span>
         <div className="min-w-0 flex-1">
           <p className="break-words text-xl leading-tight">{it.name}</p>
           <span className={`mt-1 inline-block rounded-full px-3 py-0.5 text-sm ${STORAGE_STYLE[it.storage]}`}>
@@ -126,7 +127,7 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
         <div className="shrink-0 text-right">
           {level === "red" ? (
             <span className="inline-block rounded-full bg-red-600 px-3 py-1 text-base text-white">
-              ⚠️ {expiryLabel(it.expiresOn)}
+              <TriangleAlert className="mr-1 inline h-5 w-5 align-text-bottom" />{expiryLabel(it.expiresOn)}
             </span>
           ) : (
             <span className={`text-lg ${level === "yellow" ? "text-yellow-800" : "text-stone-700"}`}>
@@ -136,7 +137,7 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
           {d > 3 && <p className="text-sm text-stone-500">あと{d}日</p>}
         </div>
       </div>
-      <p className="mt-3 rounded-md bg-black/[.04] px-3 py-2 text-base text-stone-800">📅 賞味期限　{formatYMD(it.expiresOn)}</p>
+      <p className="mt-3 rounded-md bg-black/[.04] px-3 py-2 text-base text-stone-800"><CalendarDays className="mr-1 inline h-5 w-5 align-text-bottom text-stone-500" />賞味期限　{formatYMD(it.expiresOn)}</p>
       <div className="mt-3 flex gap-2">
         <button
           onClick={onUseUp}

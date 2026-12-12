@@ -1,7 +1,8 @@
 "use client";
 import { X } from "lucide-react";
+import { LogIcon } from "./Pict";
 import { useStore } from "@/lib/store";
-import { LOG_ICON, logMessage } from "@/lib/activity";
+import { logMessage } from "@/lib/activity";
 import { formatHM, formatMD, isToday } from "@/lib/dates";
 
 /** 「みんなの動き」: 誰が何をしたかの履歴 */
@@ -24,7 +25,7 @@ export default function ActivitySheet({ onClose }: { onClose: () => void }) {
           <ul className="overflow-y-auto px-5 py-2">
             {data.logs.map((l) => (
               <li key={l.id} className="flex items-start gap-3 border-b border-stone-100 py-3 last:border-0">
-                <span className="mt-0.5 text-2xl">{LOG_ICON[l.type] ?? "🧊"}</span>
+                <span className="mt-0.5 text-leaf-600"><LogIcon type={l.type} className="h-6 w-6" /></span>
                 <span className="min-w-0 flex-1 break-words text-base leading-snug">{logMessage(l)}</span>
                 <span className="shrink-0 pt-1 text-xs font-normal text-stone-500">
                   {isToday(l.at) ? "" : `${formatMD(l.at.slice(0, 10))} `}

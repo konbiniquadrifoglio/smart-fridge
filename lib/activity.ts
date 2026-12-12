@@ -1,9 +1,9 @@
 import { formatHM } from "./dates";
-import type { ActivityLog, LogType } from "./types";
+import type { ActivityLog } from "./types";
 
-/** 通知・履歴に出す文章 例: 👩 母親 が『牛乳』を買い物リストに追加しました */
+/** 通知・履歴に出す文章 例: 母親 が『牛乳』を買い物リストに追加しました */
 export function logMessage(l: ActivityLog): string {
-  const who = `${l.memberEmoji} ${l.memberName}`;
+  const who = l.memberName;
   switch (l.type) {
     case "shop_added":
       return `${who} が『${l.item}』を買い物リストに追加しました`;
@@ -17,12 +17,3 @@ export function logMessage(l: ActivityLog): string {
       return `${who} が『${l.item}』を冷蔵庫に入れました`;
   }
 }
-
-export const LOG_ICON: Record<LogType, string> = {
-  shop_added: "📝",
-  bought: "🛒",
-  fridge_added: "🧊",
-  fridge: "🧊",
-  used_up: "✅",
-  frozen: "❄️",
-};

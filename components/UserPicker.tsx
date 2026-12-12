@@ -1,18 +1,17 @@
 "use client";
 import { useState } from "react";
-import { Check, Pencil, Plus, X } from "lucide-react";
+import { Check, Pencil, Plus, Settings, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import ConfigSheet from "./ConfigSheet";
+import { Avatar, nextAvatar } from "./Pict";
 
-const EMOJIS = ["🧑", "👩", "👨", "👧", "👦", "👵", "👴", "🧒", "👶", "🧑‍🍳", "🐶", "🐱"];
-const nextEmoji = (e: string) => EMOJIS[(EMOJIS.indexOf(e) + 1) % EMOJIS.length];
 
 export default function UserPicker({ firstTime }: { firstTime: boolean }) {
   const { data, currentUser, selectUser, closePicker, addMember, updateMember } = useStore();
   const [editing, setEditing] = useState(false);
   const [cfgOpen, setCfgOpen] = useState(false);
   const [newName, setNewName] = useState("");
-  const [newEmoji, setNewEmoji] = useState("👧");
+  const [newEmoji, setNewEmoji] = useState("p:girl");
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-cream px-5 pb-10 pt-safe">
@@ -26,7 +25,7 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
           )}
         </div>
         <p className="mt-2 text-base text-stone-600">
-          {editing ? "絵文字をタップで変更、名前を書き換えられます。" : "ログインは要りません。この端末が覚えておきます。"}
+          {editing ? "アイコンをタップで変更、名前を書き換えられます。" : "ログインは要りません。この端末が覚えておきます。"}
         </p>
 
         <div className="mt-6 flex flex-col gap-4">
@@ -34,11 +33,11 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
             editing ? (
               <div key={m.id} className="flex items-center gap-3 rounded-lg border-2 border-stone-200 bg-white p-3">
                 <button
-                  onClick={() => updateMember(m.id, { emoji: nextEmoji(m.emoji) })}
-                  className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-50 text-4xl"
-                  aria-label="絵文字を変える"
+                  onClick={() => updateMember(m.id, { emoji: nextAvatar(m.emoji) })}
+                  className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-50 text-leaf-700"
+                  aria-label="アイコンを変える"
                 >
-                  {m.emoji}
+                  <Avatar value={m.emoji} className="h-10 w-10" />
                 </button>
                 <input
                   value={m.name}
@@ -55,7 +54,7 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
                   currentUser?.id === m.id ? "border-leaf-600 bg-leaf-50" : "border-gold/30 bg-[#fffdfa]"
                 }`}
               >
-                <span className="text-5xl">{m.emoji}</span>
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-leaf-50 text-leaf-700"><Avatar value={m.emoji} className="h-9 w-9" /></span>
                 <span className="flex-1 text-2xl ">{m.name}</span>
                 {currentUser?.id === m.id && <Check className="h-8 w-8 text-leaf-600" />}
               </button>
@@ -65,11 +64,11 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
           {editing && (
             <div className="flex items-center gap-3 rounded-lg border-2 border-dashed border-leaf-500 bg-white p-3">
               <button
-                onClick={() => setNewEmoji(nextEmoji(newEmoji))}
-                className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-50 text-4xl"
-                aria-label="絵文字を変える"
+                onClick={() => setNewEmoji(nextAvatar(newEmoji))}
+                className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-50 text-leaf-700"
+                aria-label="アイコンを変える"
               >
-                {newEmoji}
+                <Avatar value={newEmoji} className="h-10 w-10" />
               </button>
               <input
                 value={newName}
@@ -102,7 +101,7 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
         </button>
         {process.env.SF_TARGET !== "artifact" && !editing && (
           <button onClick={() => setCfgOpen(true)} className="mt-4 w-full text-center text-base text-leaf-600 underline">
-            ⚙️ 共有・AI読み取りの設定
+            <Settings className="mr-1 inline h-4 w-4 align-text-bottom" />共有・AI読み取りの設定
           </button>
         )}
         {cfgOpen && <ConfigSheet onClose={() => setCfgOpen(false)} />}

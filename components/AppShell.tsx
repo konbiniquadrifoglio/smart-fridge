@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Bell, ChevronDown } from "lucide-react";
+import { Bell, ChevronDown, TriangleAlert } from "lucide-react";
+import { Avatar, Camera, Refrigerator, ShoppingCart } from "./Pict";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { logMessage } from "@/lib/activity";
@@ -51,7 +52,7 @@ export default function AppShell() {
     onRemoteLog((l) => banner(logMessage(l)));
   }, [onRemoteLog, banner]);
 
-  if (!ready) return <div className="grid min-h-dvh place-items-center text-5xl">🧊</div>;
+  if (!ready) return <div className="grid min-h-dvh place-items-center text-leaf-600"><Refrigerator className="h-16 w-16" strokeWidth={1.6} /></div>;
 
   const todoCount = data.shopping.filter((s) => !s.done).length;
   const unread = data.logs.filter((l) => l.at > seenAt && l.memberId !== currentUser?.id).length;
@@ -83,7 +84,7 @@ export default function AppShell() {
               aria-label="使う人を切り替える"
               className="flex h-12 items-center gap-1 rounded-full border border-gold-light/50 bg-gold-light/15 pl-3 pr-2 text-lg text-gold-light"
             >
-              {currentUser.emoji} {currentUser.name}
+              <Avatar value={currentUser.emoji} className="h-7 w-7" /> {currentUser.name}
               <ChevronDown className="h-5 w-5" />
             </button>
           )}
@@ -92,7 +93,7 @@ export default function AppShell() {
 
       {syncError && (
         <p className="mx-4 mt-3 rounded-lg bg-red-100 px-4 py-3 text-base text-red-700">
-          ⚠️ 家族との同期に失敗しました。通信と接続設定を確認してください。
+          <TriangleAlert className="mr-1 inline h-5 w-5 align-text-bottom" /> 家族との同期に失敗しました。通信と接続設定を確認してください。
           <span className="mt-1 block break-all text-xs font-normal">{syncError}</span>
         </p>
       )}
@@ -100,17 +101,17 @@ export default function AppShell() {
 
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
         <div className="mx-auto mb-2 grid max-w-md grid-cols-3 items-end rounded-[34px] border border-white/70 bg-white/85 px-1 py-1 shadow-[0_10px_30px_-8px_rgba(30,25,10,.28),0_0_0_.5px_rgba(184,147,74,.45)] backdrop-blur-xl">
-          <TabButton active={tab === "fridge"} onClick={() => setTab("fridge")} emoji="🧊" label="冷蔵庫" />
+          <TabButton active={tab === "fridge"} onClick={() => setTab("fridge")} icon={<Refrigerator className="h-8 w-8" strokeWidth={1.7} />} label="冷蔵庫" />
           <div className="flex justify-center">
             <button
               onClick={() => setScanOpen(true)}
               className="-mt-8 mb-1 flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full border-[3px] border-gold-light bg-leaf-600 text-white shadow-[0_6px_16px_rgba(31,61,54,.4)] active:bg-leaf-700"
             >
-              <span className="text-3xl leading-none">📷</span>
+              <Camera className="h-9 w-9" strokeWidth={1.7} />
               <span className="mt-1 text-xs tracking-wide">食材を撮る</span>
             </button>
           </div>
-          <TabButton active={tab === "shop"} onClick={() => setTab("shop")} emoji="🛒" label="買い物" badge={todoCount} />
+          <TabButton active={tab === "shop"} onClick={() => setTab("shop")} icon={<ShoppingCart className="h-8 w-8" strokeWidth={1.7} />} label="買い物" badge={todoCount} />
         </div>
       </nav>
 
@@ -121,7 +122,7 @@ export default function AppShell() {
   );
 }
 
-function TabButton({ active, onClick, emoji, label, badge }: { active: boolean; onClick: () => void; emoji: string; label: string; badge?: number }) {
+function TabButton({ active, onClick, icon, label, badge }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; badge?: number }) {
   return (
     <button
       onClick={onClick}
@@ -129,7 +130,7 @@ function TabButton({ active, onClick, emoji, label, badge }: { active: boolean; 
       className={`relative flex h-[72px] flex-col items-center justify-center gap-0.5 rounded-[28px] ${active ? "bg-leaf-600/10 text-leaf-600" : "text-stone-500"}`}
     >
       <span className="relative text-3xl leading-none">
-        {emoji}
+        {icon}
         {!!badge && (
           <span className="absolute -right-4 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-sm text-white ring-2 ring-white">
             {badge}

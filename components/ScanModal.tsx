@@ -8,7 +8,8 @@ import { analyzeImages } from "@/lib/analyze";
 import { guessFood } from "@/lib/guess";
 import { uid } from "@/lib/id";
 import type { AnalyzeMode } from "@/lib/prompt";
-import { CATEGORIES, CATEGORY_EMOJI, STORAGES, type DraftFood } from "@/lib/types";
+import { CATEGORIES, STORAGES, type DraftFood } from "@/lib/types";
+import { CategoryIcon, Refrigerator } from "./Pict";
 
 type Step = "pick" | "pair" | "analyzing" | "confirm";
 
@@ -113,7 +114,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
   const commit = () => {
     const valid = drafts.filter((d) => d.name.trim());
     addInventory(valid);
-    banner(`🧊 ${valid.length}品を冷蔵庫に入れました`);
+    banner(`${valid.length}品を冷蔵庫に入れました`);
     onClose();
   };
 
@@ -254,7 +255,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                 {drafts.map((d) => (
                   <li key={d.key} className="surface p-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-3xl">{CATEGORY_EMOJI[d.category]}</span>
+                      <span className="text-leaf-600"><CategoryIcon category={d.category} className="h-8 w-8" /></span>
                       <input
                         value={d.name}
                         onChange={(e) => patch(d.key, { name: e.target.value })}
@@ -292,7 +293,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c} value={c}>
-                          {CATEGORY_EMOJI[c]} {c}
+                          {c}
                         </option>
                       ))}
                     </select>
@@ -309,7 +310,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                         <p className="text-sm font-normal text-stone-500">{formatYMD(addDaysFromToday(d.daysUntilExpiry))}まで</p>
                         {d.expiryDate && (
                           <span className="mt-0.5 inline-block rounded-full bg-gold/20 px-2 py-0.5 text-xs text-gold-dark">
-                            📅 ラベルから読み取り
+                            <CalendarDays className="mr-0.5 inline h-3.5 w-3.5 align-text-bottom" />ラベルから読み取り
                           </span>
                         )}
                       </div>
@@ -346,7 +347,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
             </div>
             <div className="shrink-0 border-t border-gold/30 bg-white p-4 pb-safe">
               <button onClick={commit} disabled={!drafts.some((d) => d.name.trim())} className="btn-primary h-16 w-full text-xl">
-                🧊 まとめて冷蔵庫に入れる（{drafts.filter((d) => d.name.trim()).length}品）
+                <Refrigerator className="mr-2 inline h-6 w-6 align-text-bottom" />まとめて冷蔵庫に入れる（{drafts.filter((d) => d.name.trim()).length}品）
               </button>
             </div>
           </>

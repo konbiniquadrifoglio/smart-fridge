@@ -3,9 +3,9 @@ import { uid } from "./id";
 import type { AppData } from "./types";
 
 export const DEFAULT_MEMBERS = [
-  { id: "me", emoji: "🧑", name: "自分" },
-  { id: "mom", emoji: "👩", name: "母親" },
-  { id: "dad", emoji: "👨", name: "父親" },
+  { id: "me", emoji: "p:person", name: "自分" },
+  { id: "mom", emoji: "p:woman", name: "母親" },
+  { id: "dad", emoji: "p:man", name: "父親" },
 ];
 
 export function emptyData(): AppData {

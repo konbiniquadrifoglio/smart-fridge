@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
+import { Avatar, Refrigerator } from "./Pict";
 import { formatHM, isToday } from "@/lib/dates";
 
 const QUICK = ["牛乳", "卵", "食パン", "もやし", "豆腐", "納豆", "ヨーグルト", "玉ねぎ"];
@@ -30,7 +31,7 @@ export default function ShoppingView() {
     if (!it) return;
     if (it.done) {
       const m = memberById(it.boughtBy ?? "");
-      banner(`${m?.emoji ?? "🧑"} ${m?.name ?? ""} が『${it.name}』を買いました（${formatHM(it.boughtAt!)}）`);
+      banner(`${m?.name ?? ""} が『${it.name}』を買いました（${formatHM(it.boughtAt!)}）`);
     }
   };
 
@@ -70,7 +71,7 @@ export default function ShoppingView() {
 
       <h2 className="sec-title mb-3 mt-7">買うもの（{todo.length}）</h2>
       {todo.length === 0 ? (
-        <p className="surface p-6 text-center text-lg text-stone-500">リストは空っぽです 🎉</p>
+        <p className="surface p-6 text-center text-lg text-stone-500">リストは空っぽです</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {todo.map((s) => {
@@ -84,7 +85,7 @@ export default function ShoppingView() {
                 />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-xl">{s.name}</p>
-                  <p className="text-sm font-normal text-stone-500">{by ? `${by.emoji} ${by.name}が追加` : ""}</p>
+                  <p className="text-sm font-normal text-stone-500">{by ? `${by.name}が追加` : ""}</p>
                 </div>
                 <button
                   onClick={() => removeShopping(s.id)}
@@ -119,12 +120,12 @@ export default function ShoppingView() {
                         aria-label="買ったを取り消す"
                         className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-leaf-600 text-xl text-white"
                       >
-                        ✓
+                        <Check className="h-5 w-5" strokeWidth={3} />
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className="break-words text-lg">{s.name}</p>
                         <p className="text-sm font-normal text-stone-600">
-                          {by?.emoji} {by?.name} ・ {formatHM(s.boughtAt!)}
+                          {by && <Avatar value={by.emoji} className="mr-1 inline h-4 w-4 align-text-bottom" />}{by?.name} ・ {formatHM(s.boughtAt!)}
                         </p>
                       </div>
                       {s.movedToFridge ? (
@@ -133,11 +134,11 @@ export default function ShoppingView() {
                         <button
                           onClick={() => {
                             const inv = moveBoughtToFridge(s.id);
-                            if (inv) banner(`🧊 『${inv.name}』を${inv.storage}に入れました`);
+                            if (inv) banner(`『${inv.name}』を${inv.storage}に入れました`);
                           }}
                           className="btn-primary h-12 shrink-0 px-4 text-base"
                         >
-                          🧊 冷蔵庫へ
+                          <Refrigerator className="mr-1 inline h-5 w-5 align-text-bottom" />冷蔵庫へ
                         </button>
                       )}
                     </li>

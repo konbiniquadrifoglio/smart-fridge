@@ -32,13 +32,13 @@ export default function ConfigSheet({ onClose }: { onClose: () => void }) {
       });
       setMsg(
         r.ok
-          ? "✅ つながりました"
+          ? "つながりました"
           : r.status === 404
-          ? "❌ テーブルがありません。下の「SQLをコピー」をSupabaseのSQL Editorで実行してください"
-          : `❌ つながりません（${r.status}）。URLとキーを確認してください`
+          ? "テーブルがありません。下の「SQLをコピー」をSupabaseのSQL Editorで実行してください"
+          : `つながりません（${r.status}）。URLとキーを確認してください`
       );
     } catch {
-      setMsg("❌ 通信できません。URLを確認してください");
+      setMsg("通信できません。URLを確認してください");
     }
   };
 
