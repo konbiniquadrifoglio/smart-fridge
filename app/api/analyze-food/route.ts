@@ -44,7 +44,9 @@ export async function POST(req: Request) {
               category: { type: "STRING", enum: CATEGORIES },
               storage: { type: "STRING", enum: STORAGES },
               daysUntilExpiry: { type: "INTEGER" },
-              expiryDate: { type: "STRING" },
+              expiryYear: { type: "INTEGER" },
+              expiryMonth: { type: "INTEGER" },
+              expiryDay: { type: "INTEGER" },
             },
             required: ["name", "category", "storage", "daysUntilExpiry"],
           },
@@ -58,7 +60,7 @@ export async function POST(req: Request) {
     const j = await res.json();
     const text: string = j.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "[]";
     const arr = JSON.parse(text);
-    const items = sanitizeItems(arr);
+    const items = sanitizeItems(arr, today);
     return NextResponse.json({ items });
   } catch {
     return NextResponse.json({ error: "parse" }, { status: 502 });

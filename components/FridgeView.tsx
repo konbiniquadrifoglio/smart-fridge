@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Check, Snowflake } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
-import { daysLeft, expiryLabel, levelOf } from "@/lib/dates";
+import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import { CATEGORY_EMOJI, type InventoryItem } from "@/lib/types";
 
 const TABS = ["すべて", "冷蔵", "冷凍", "野菜室"] as const;
@@ -127,6 +127,7 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
           {d > 3 && <p className="text-sm text-stone-500">あと{d}日</p>}
         </div>
       </div>
+      <p className="mt-3 rounded-md bg-black/[.04] px-3 py-2 text-base text-stone-800">📅 賞味期限　{formatYMD(it.expiresOn)}</p>
       <div className="mt-3 flex gap-2">
         <button
           onClick={onUseUp}

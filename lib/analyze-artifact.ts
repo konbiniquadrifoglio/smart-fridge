@@ -19,7 +19,7 @@ export async function analyzeImages(images: string[], mode: AnalyzeMode, today: 
     if (!limits?.images) return { ok: false, reason: "unavailable" };
     const prompt = mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT;
     const out = await sample.json(prompt, { images: images.map(toBlob), modelTier: "default" });
-    return { ok: true, items: sanitizeItems(out) };
+    return { ok: true, items: sanitizeItems(out, today) };
   } catch (e: any) {
     return { ok: false, reason: e?.code === "not_granted" ? "unavailable" : "error" };
   }

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Camera, CalendarDays, ImagePlus, Loader2, Minus, Package, Plus, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
-import { addDaysFromToday, daysLeft, formatMD, todayStr } from "@/lib/dates";
+import { addDaysFromToday, daysLeft, formatYMD, todayStr } from "@/lib/dates";
 import { analyzeImages } from "@/lib/analyze";
 import { guessFood } from "@/lib/guess";
 import { uid } from "@/lib/id";
@@ -306,7 +306,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                       </button>
                       <div className="flex-1 text-center">
                         <p className="text-xl">あと{d.daysUntilExpiry}日</p>
-                        <p className="text-sm font-normal text-stone-500">{formatMD(addDaysFromToday(d.daysUntilExpiry))}まで</p>
+                        <p className="text-sm font-normal text-stone-500">{formatYMD(addDaysFromToday(d.daysUntilExpiry))}まで</p>
                         {d.expiryDate && (
                           <span className="mt-0.5 inline-block rounded-full bg-gold/20 px-2 py-0.5 text-xs text-gold-dark">
                             📅 ラベルから読み取り
@@ -320,6 +320,18 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                         <Plus className="h-5 w-5" /> 1日
                       </button>
                     </div>
+                    <label className="mt-3 block text-sm font-normal text-stone-600">
+                      賞味期限（年・月・日）を直接直す
+                      <input
+                        type="date"
+                        value={addDaysFromToday(d.daysUntilExpiry)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (v) patch(d.key, { daysUntilExpiry: Math.min(365, Math.max(0, daysLeft(v))), expiryDate: v });
+                        }}
+                        className="field mt-1 h-12 w-full px-3 text-lg"
+                      />
+                    </label>
                   </li>
                 ))}
               </ul>

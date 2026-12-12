@@ -29,12 +29,43 @@ ${hasLabel ? "1枚目は商品（パッケージ）の写真、2枚目は賞味�
 - name: 商品名（日本語。メーカー名や容量は省き、例: 牛乳、絹ごし豆腐、豚こま切れ肉）
 - category: "肉・魚" / "野菜・果物" / "乳製品・卵" / "調味料・その他" のいずれか
 - storage: "冷蔵" / "冷凍" / "野菜室" のいずれか（最も一般的な保存場所）
-- daysUntilExpiry: 世間一般的な日持ち日数の目安（整数）。expiryDate が読めた場合は使われません
-- expiryDate: ${hasLabel ? "2枚目から読み取った賞味期限（YYYY-MM-DD）。「26.12.20」「2026/12/20」「R8.12.20」などの表記は西暦に直す。年が無ければ今日以降で最も近い日付にする。年月だけの場合はその月の末日。読み取れなければ空文字" : "空文字"}`;
+- daysUntilExpiry: 世間一般的な日持ち日数の目安（整数）。年月日が読めた場合は使われません
+- expiryYear / expiryMonth / expiryDay: ${hasLabel ? `2枚目の賞味期限（消費期限）の「西暦の年」「月」「日」を、それぞれ整数で別々に読み取る。
+    ・年は西暦4桁にする。「26.12.20」のような2桁は 2026。和暦は西暦に直す（令和/R=2018+年、平成/H=1988+年）
+    ・「2026.12.20」「26/12/20」「12月20日」「20.12.26」のような並びの違いに注意し、年・月・日を取り違えない
+    ・年の表示が無い場合は 0。今日以降で最も近い年として扱われる
+    ・日が無く年月だけの場合は expiryDay を 0（その月の末日になる）
+    ・読み取れない項目は 0` : "すべて 0"}`;
+}
+
+/** 年・月・日（別々に読み取った整数）から YYYY-MM-DD を作る。作れなければ undefined */
+export function composeDate(x: any, today: string): string | undefined {
+  const n = (v: unknown) => Math.round(Number(v)) || 0;
+  let y = n(x.expiryYear);
+  const m = n(x.expiryMonth);
+  let d = n(x.expiryDay);
+  if (typeof x.expiryDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.expiryDate) && !m) {
+    [y, , d] = x.expiryDate.split("-").map(Number); // 旧形式の返答
+    return composeDate({ expiryYear: y, expiryMonth: Number(x.expiryDate.slice(5, 7)), expiryDay: d }, today);
+  }
+  if (m < 1 || m > 12) return undefined;
+  if (y > 0 && y < 100) y += 2000;
+  const t = today.split("-").map(Number);
+  if (!y) {
+    // 年が無い: 今日以降で最も近い年
+    y = t[0];
+    const dd = d || new Date(y, m, 0).getDate();
+    if (y * 10000 + m * 100 + dd < t[0] * 10000 + t[1] * 100 + t[2]) y += 1;
+  }
+  if (y < 2000 || y > 2100) return undefined;
+  const last = new Date(y, m, 0).getDate();
+  if (d === 0) d = last;
+  if (d < 1 || d > last) return undefined;
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 /** AIの出力を検証して、アプリで使える形に整える */
-export function sanitizeItems(arr: unknown) {
+export function sanitizeItems(arr: unknown, today: string) {
   return (Array.isArray(arr) ? arr : [])
     .filter((x) => x && typeof x.name === "string" && x.name.trim())
     .map((x) => ({
@@ -42,6 +73,6 @@ export function sanitizeItems(arr: unknown) {
       category: (CATEGORY_LIST.includes(x.category) ? x.category : "調味料・その他") as Category,
       storage: (STORAGE_LIST.includes(x.storage) ? x.storage : "冷蔵") as Storage,
       daysUntilExpiry: Math.min(365, Math.max(0, Math.round(Number(x.daysUntilExpiry)) || 7)),
-      ...(typeof x.expiryDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.expiryDate) ? { expiryDate: x.expiryDate } : {}),
+      ...(composeDate(x, today) ? { expiryDate: composeDate(x, today) } : {}),
     }));
 }

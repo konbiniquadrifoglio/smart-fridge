@@ -28,6 +28,11 @@ export function formatMD(dateStr: string) {
   const d = parse(dateStr);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
+/** 2026年12月20日 */
+export function formatYMD(dateStr: string) {
+  const d = parse(dateStr);
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
 export function formatHM(iso: string) {
   const d = new Date(iso);
   return `${d.getHours()}:${pad(d.getMinutes())}`;
