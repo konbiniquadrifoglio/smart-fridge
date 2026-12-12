@@ -13,6 +13,7 @@ const TABS = [
   { label: "冷蔵庫", storage: "冷蔵" },
   { label: "冷凍庫", storage: "冷凍" },
   { label: "常温", storage: "常温" },
+  { label: "すべて", storage: "all" },
 ] as const;
 const STORAGE_STYLE: Record<string, string> = {
   冷蔵: "bg-sky-100 text-sky-800",
@@ -31,7 +32,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
     () =>
       data.inventory
         // 検索中は、冷蔵庫・冷凍庫・常温のすべてから探す
-        .filter((i) => (query ? i.name.toLowerCase().includes(query) : i.storage === tab))
+        .filter((i) => (query ? i.name.toLowerCase().includes(query) : tab === "all" || i.storage === tab))
         .sort((a, b) => a.expiresOn.localeCompare(b.expiresOn) || a.name.localeCompare(b.name)),
     [data.inventory, tab, query]
   );
@@ -94,7 +95,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
 
       {!query && (
         <div className="mt-3 pb-3">
-          <div role="tablist" className="seg grid-cols-3">
+          <div role="tablist" className="seg grid-cols-4">
             {TABS.map((t) => (
               <button key={t.storage} role="tab" aria-selected={tab === t.storage} onClick={() => setTab(t.storage)} className="seg-btn">
                 {t.label}
