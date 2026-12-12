@@ -32,7 +32,7 @@ export function geminiBody(prompt: string, images: string[]) {
               expiryMonth: { type: "INTEGER" },
               expiryDay: { type: "INTEGER" },
             },
-            required: ["name", "category", "storage", "daysUntilExpiry"],
+            required: ["name", "category", "storage", "daysUntilExpiry", "expiryYear", "expiryMonth", "expiryDay"],
           },
         },
       },
