@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { diff } from "./diff";
 import type { ActivityLog, AppData, InventoryItem, Member, ShoppingItem } from "./types";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -6,6 +7,12 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /** 環境変数が両方あればSupabaseモード、なければlocalStorageモード */
 export const isRemote = !!URL && !!KEY;
+/** 接続先が実際に使えるか（Supabaseは環境変数があれば使える） */
+export async function remoteReady() {
+  return isRemote;
+}
+/** 空のDBに既定の家族メンバーを自動登録するか */
+export const seedsOnEmpty = true;
 
 let client: SupabaseClient | null = null;
 function sb() {
@@ -58,15 +65,6 @@ export async function fetchAll(): Promise<AppData> {
     shopping: (check(s, "shopping") as any[]).map(toShop),
     logs: (check(l, "logs") as any[]).map(toLog),
   };
-}
-
-type Row = { id: string };
-function diff<T extends Row>(prev: T[], next: T[]) {
-  const before = new Map(prev.map((x) => [x.id, JSON.stringify(x)]));
-  const upserts = next.filter((x) => before.get(x.id) !== JSON.stringify(x));
-  const nextIds = new Set(next.map((x) => x.id));
-  const deletes = prev.filter((x) => !nextIds.has(x.id)).map((x) => x.id);
-  return { upserts, deletes };
 }
 
 /** prev→next の差分だけをSupabaseへ反映する */

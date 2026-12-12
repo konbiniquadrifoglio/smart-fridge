@@ -4,6 +4,7 @@ import { Camera, ImagePlus, Loader2, Minus, Plus, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { addDaysFromToday, formatMD } from "@/lib/dates";
+import { analyzeImages } from "@/lib/analyze";
 import { guessFood } from "@/lib/guess";
 import { uid } from "@/lib/id";
 import { CATEGORIES, CATEGORY_EMOJI, STORAGES, type DraftFood } from "@/lib/types";
@@ -54,23 +55,19 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
     try {
       const images = await Promise.all(Array.from(files).slice(0, 4).map(shrink));
       setPreviews(images);
-      const res = await fetch("/api/analyze-food", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ images }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && Array.isArray(json.items) && json.items.length > 0) {
-        setDrafts(json.items.map((x: Omit<DraftFood, "key">) => ({ ...x, key: uid() })));
+      const r = await analyzeImages(images);
+      if (r.ok && r.items.length > 0) {
+        setDrafts(r.items.map((x) => ({ ...x, key: uid() })));
+      } else if (r.ok) {
+        setNotice("食材が見つかりませんでした。手入力で追加できます。");
+        setDrafts([]);
       } else {
         setNotice(
-          res.status === 503
-            ? "AIキーが未設定のため、サンプルの認識結果を表示しています。"
-            : json.items?.length === 0
-            ? "食材が見つかりませんでした。手入力で追加できます。"
+          r.reason === "unavailable"
+            ? "AI認識が使えないため、サンプルの認識結果を表示しています。"
             : "うまく読み取れませんでした。サンプルを表示しています。"
         );
-        setDrafts(json.items?.length === 0 ? [] : SAMPLE.map((x) => ({ ...x, key: uid() })));
+        setDrafts(SAMPLE.map((x) => ({ ...x, key: uid() })));
       }
     } catch {
       setNotice("通信できませんでした。サンプルの認識結果を表示しています。");
