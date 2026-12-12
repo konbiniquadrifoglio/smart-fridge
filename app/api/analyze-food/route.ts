@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-import { GEMINI_URL, geminiBody, geminiText } from "@/lib/gemini";
+import { GEMINI_MODELS, geminiUrl, geminiBody, geminiText } from "@/lib/gemini";
 import { PROMPT, pairPrompt, sanitizeItems } from "@/lib/prompt";
 
 export async function POST(req: Request) {
@@ -23,11 +23,16 @@ export async function POST(req: Request) {
   }
   if (!images.some((i) => /^data:image\//.test(i))) return NextResponse.json({ error: "no_image" }, { status: 400 });
 
-  const res = await fetch(GEMINI_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify(geminiBody(mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT, images).body),
-  });
+  const payload = JSON.stringify(geminiBody(mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT, images).body);
+  let res!: Response;
+  for (const model of GEMINI_MODELS) {
+    res = await fetch(geminiUrl(model), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: payload,
+    });
+    if (res.status !== 404) break;
+  }
   if (!res.ok) return NextResponse.json({ error: "upstream", status: res.status }, { status: 502 });
 
   try {

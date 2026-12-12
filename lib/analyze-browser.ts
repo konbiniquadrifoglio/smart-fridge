@@ -1,4 +1,4 @@
-import { GEMINI_URL, geminiBody, geminiText } from "./gemini";
+import { GEMINI_MODELS, geminiUrl, geminiBody, geminiText } from "./gemini";
 import { getConfig } from "./config";
 import { PROMPT, pairPrompt, sanitizeItems, type AnalyzeMode } from "./prompt";
 import type { AnalyzeResult } from "./analyze";
@@ -10,11 +10,15 @@ export async function analyzeImages(images: string[], mode: AnalyzeMode, today: 
   try {
     const { body, imageCount } = geminiBody(mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT, images);
     if (!imageCount) return { ok: false, reason: "error" };
-    const res = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(body),
-    });
+    let res!: Response;
+    for (const model of GEMINI_MODELS) {
+      res = await fetch(geminiUrl(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify(body),
+      });
+      if (res.status !== 404) break;
+    }
     if (!res.ok) {
       let msg = "";
       try { msg = ((await res.json())?.error?.message || "").slice(0, 120); } catch {}

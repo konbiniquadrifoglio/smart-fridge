@@ -1,7 +1,10 @@
 /** Gemini呼び出しの共通部分（サーバー側 /api/analyze-food と、ブラウザ直接呼び出しで共用） */
 import { CATEGORY_LIST, STORAGE_LIST } from "./prompt";
 
-export const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+/** 新規ユーザーに使えないモデルがあるため、順に試す（404なら次へ） */
+export const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5", "gemini-2.5-flash"];
+export const geminiUrl = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+export const GEMINI_URL = geminiUrl(GEMINI_MODELS[0]);
 
 export function geminiBody(prompt: string, images: string[]) {
   const parts: unknown[] = [{ text: prompt }];
