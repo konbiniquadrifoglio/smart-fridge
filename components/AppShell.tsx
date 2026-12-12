@@ -108,7 +108,7 @@ export default function AppShell() {
               className="-mt-8 mb-1 flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full border-[3px] border-gold-light bg-leaf-600 text-white shadow-[0_6px_16px_rgba(31,61,54,.4)] active:bg-leaf-700"
             >
               <Camera className="h-9 w-9" strokeWidth={1.7} />
-              <span className="mt-1 text-xs tracking-wide">食材を撮る</span>
+              <span className="mt-1 text-xs tracking-wide">撮影</span>
             </button>
           </div>
           <TabButton active={tab === "shop"} onClick={() => setTab("shop")} icon={<ShoppingCart className="h-8 w-8" strokeWidth={1.7} />} label="買い物" badge={todoCount} />

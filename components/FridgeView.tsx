@@ -110,7 +110,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
         <div className="mt-12 text-center text-stone-500">
           <Refrigerator className="mx-auto h-16 w-16 text-stone-300" strokeWidth={1.4} />
           <p className="mt-4 text-xl">{query ? "見つかりませんでした" : "ここには何も入っていません"}</p>
-          {!query && <p className="mt-1 text-base">下の「食材を撮る」で登録できます</p>}
+          {!query && <p className="mt-1 text-base">下の「撮影」で登録できます</p>}
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -182,7 +182,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
         </div>
       </div>
       <p className="mt-3 rounded-md bg-black/[.04] px-3 py-2 text-base text-stone-800"><CalendarDays className="mr-1 inline h-5 w-5 align-text-bottom text-stone-500" />賞味期限　{formatYMD(it.expiresOn)}</p>
-      <button onClick={() => onUseUp()} className="btn-primary mt-3 h-12 w-full text-lg">
+      <button onClick={() => onUseUp()} className="btn-primary border-[3px] border-gold-light mt-3 h-12 w-full text-lg">
         <Check className="h-5 w-5" /> 消費
       </button>
 
@@ -191,7 +191,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
         <button
           onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); setMoving(false); }}
           disabled={maxAdd < 1}
-          className="btn-primary mt-2 h-12 w-full text-lg"
+          className="btn-primary border-[3px] border-gold-light mt-2 h-12 w-full text-lg"
         >
           <Plus className="h-5 w-5" /> 追加
         </button>
@@ -221,7 +221,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
       {qty > step && (!using ? (
         <button
           onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); setMoving(false); }}
-          className="btn-primary mt-2 h-12 w-full text-lg"
+          className="btn-primary border-[3px] border-gold-light mt-2 h-12 w-full text-lg"
         >
           <Minus className="h-5 w-5" /> 削減
         </button>
@@ -248,7 +248,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
           <button
             onClick={() => { setN(step); setSplitting(!splitting); setUsing(false); setAdding(false); setMoving(false); }}
             aria-expanded={splitting}
-            className="btn-primary h-12 flex-1 text-lg"
+            className="btn-primary border-[3px] border-gold-light h-12 flex-1 text-lg"
           >
             <Split className="h-5 w-5" /> 一部移動
           </button>
@@ -256,7 +256,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
         <button
           onClick={() => { setMoving(!moving); setAdding(false); setUsing(false); setSplitting(false); }}
           aria-expanded={moving}
-          className="btn-primary h-12 flex-1 text-lg"
+          className="btn-primary border-[3px] border-gold-light h-12 flex-1 text-lg"
         >
           <ArrowRightLeft className="h-5 w-5" /> 全量移動
         </button>
