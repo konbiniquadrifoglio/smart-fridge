@@ -1,15 +1,16 @@
 "use client";
 import { useRef, useState } from "react";
-import { Camera, ImagePlus, Loader2, Minus, Plus, X } from "lucide-react";
+import { Camera, CalendarDays, ImagePlus, Loader2, Minus, Package, Plus, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
-import { addDaysFromToday, formatMD } from "@/lib/dates";
+import { addDaysFromToday, daysLeft, formatMD, todayStr } from "@/lib/dates";
 import { analyzeImages } from "@/lib/analyze";
 import { guessFood } from "@/lib/guess";
 import { uid } from "@/lib/id";
+import type { AnalyzeMode } from "@/lib/prompt";
 import { CATEGORIES, CATEGORY_EMOJI, STORAGES, type DraftFood } from "@/lib/types";
 
-type Step = "pick" | "analyzing" | "confirm";
+type Step = "pick" | "pair" | "analyzing" | "confirm";
 
 /** 長辺1280pxのJPEGに縮小（通信量と解析時間を減らす） */
 async function shrink(file: File): Promise<string> {
@@ -37,6 +38,7 @@ const SAMPLE: Omit<DraftFood, "key">[] = [
   { name: "キャベツ", category: "野菜・果物", storage: "野菜室", daysUntilExpiry: 5 },
   { name: "牛乳", category: "乳製品・卵", storage: "冷蔵", daysUntilExpiry: 7 },
 ];
+const blank = (): DraftFood => ({ key: uid(), name: "", category: "調味料・その他", storage: "冷蔵", daysUntilExpiry: 7 });
 
 export default function ScanModal({ onClose }: { onClose: () => void }) {
   const { addInventory } = useStore();
@@ -45,42 +47,68 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
   const [previews, setPreviews] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<DraftFood[]>([]);
   const [notice, setNotice] = useState("");
+  // 2枚モード: [商品名の写真, 賞味期限の写真]
+  const [pair, setPair] = useState<(string | null)[]>([null, null]);
+  const slot = useRef(0);
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
+  const pairCam = useRef<HTMLInputElement>(null);
+  const pairGal = useRef<HTMLInputElement>(null);
 
-  const analyze = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+  const run = async (images: string[], mode: AnalyzeMode) => {
+    setPreviews(images);
     setStep("analyzing");
     setNotice("");
+    const r = await analyzeImages(images, mode, todayStr());
+    let found: Omit<DraftFood, "key">[] = [];
+    if (r.ok && r.items.length > 0) {
+      found = r.items.map((x) =>
+        x.expiryDate ? { ...x, daysUntilExpiry: Math.min(365, Math.max(0, daysLeft(x.expiryDate))) } : x
+      );
+      const missing = mode === "pair" && images.length >= 2 && !found[0].expiryDate;
+      if (missing) setNotice("賞味期限が読み取れませんでした。日数を下のボタンで合わせてください。");
+    } else if (r.ok) {
+      setNotice("食材が見つかりませんでした。手入力で追加できます。");
+    } else {
+      setNotice(
+        r.reason === "unavailable"
+          ? "AI認識が使えないため、サンプルの認識結果を表示しています。"
+          : "うまく読み取れませんでした。サンプルを表示しています。"
+      );
+      found = SAMPLE;
+    }
+    setDrafts((prev) => [...prev, ...found.map((x) => ({ ...x, key: uid() }))]);
+    setStep("confirm");
+  };
+
+  const readFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setStep("analyzing");
     try {
       const images = await Promise.all(Array.from(files).slice(0, 4).map(shrink));
-      setPreviews(images);
-      const r = await analyzeImages(images);
-      if (r.ok && r.items.length > 0) {
-        setDrafts(r.items.map((x) => ({ ...x, key: uid() })));
-      } else if (r.ok) {
-        setNotice("食材が見つかりませんでした。手入力で追加できます。");
-        setDrafts([]);
-      } else {
-        setNotice(
-          r.reason === "unavailable"
-            ? "AI認識が使えないため、サンプルの認識結果を表示しています。"
-            : "うまく読み取れませんでした。サンプルを表示しています。"
-        );
-        setDrafts(SAMPLE.map((x) => ({ ...x, key: uid() })));
-      }
+      await run(images, "multi");
     } catch {
-      setNotice("通信できませんでした。サンプルの認識結果を表示しています。");
-      setDrafts(SAMPLE.map((x) => ({ ...x, key: uid() })));
+      setNotice("写真を読み込めませんでした。");
+      setStep("pick");
     }
-    setStep("confirm");
+  };
+
+  const setPairShot = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const img = await shrink(file);
+      setPair((p) => p.map((x, i) => (i === slot.current ? img : x)));
+    } catch {
+      setNotice("写真を読み込めませんでした。");
+    }
+  };
+  const openPair = (i: number, kind: "cam" | "gal") => {
+    slot.current = i;
+    (kind === "cam" ? pairCam : pairGal).current?.click();
   };
 
   const patch = (key: string, p: Partial<DraftFood>) =>
     setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...p } : d)));
-
-  const addManual = () =>
-    setDrafts((ds) => [...ds, { key: uid(), name: "", category: "調味料・その他", storage: "冷蔵", daysUntilExpiry: 7 }]);
 
   const commit = () => {
     const valid = drafts.filter((d) => d.name.trim());
@@ -89,44 +117,117 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
     onClose();
   };
 
+  const startManual = () => {
+    setNotice("");
+    setDrafts((d) => (d.length ? d : [blank()]));
+    setStep("confirm");
+  };
+
   return (
     <div className="fixed inset-0 z-[55] flex flex-col bg-cream">
       <div className="mx-auto flex h-full w-full max-w-md flex-col">
-        <div className="flex h-[68px] shrink-0 items-center justify-between px-4 pt-safe">
-          <h2 className="text-2xl font-extrabold text-leaf-700">📷 食材を登録</h2>
-          <button onClick={onClose} aria-label="閉じる" className="grid h-12 w-12 place-items-center rounded-full bg-stone-200">
+        <div className="flex shrink-0 items-center justify-between bg-gradient-to-br from-[#2a5247] via-leaf-600 to-leaf-700 px-4 pb-4 pt-safe shadow-[0_1px_0_#B8934A]">
+          <h2 className="pt-4 text-2xl font-semibold tracking-wide text-white">食材を登録</h2>
+          <button
+            onClick={onClose}
+            aria-label="閉じる"
+            className="mt-4 grid h-12 w-12 place-items-center rounded-full border border-gold-light/50 bg-gold-light/15 text-gold-light"
+          >
             <X className="h-6 w-6" />
           </button>
         </div>
 
         {step === "pick" && (
-          <div className="flex flex-1 flex-col gap-4 px-4 pt-4">
-            <p className="text-lg text-stone-700">食材をまとめて写してください。いくつ写っていてもOKです。</p>
-            <button
-              onClick={() => camRef.current?.click()}
-              className="flex h-28 items-center justify-center gap-3 rounded-3xl bg-leaf-600 text-2xl font-extrabold text-white shadow-lg active:bg-leaf-700"
-            >
-              <Camera className="h-9 w-9" /> カメラで撮る
+          <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-8 pt-5">
+            <p className="text-base text-stone-600">撮り方を選んでください。</p>
+
+            <button onClick={() => setStep("pair")} className="surface flex items-center gap-4 p-4 text-left active:bg-leaf-50">
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-600 text-white">
+                <Package className="h-8 w-8" />
+              </span>
+              <span className="flex-1">
+                <span className="block text-xl">商品＋賞味期限</span>
+                <span className="block text-sm font-normal text-stone-500">名前と日付を2枚で。期限を自動で読み取ります</span>
+              </span>
             </button>
-            <button
-              onClick={() => galRef.current?.click()}
-              className="flex h-20 items-center justify-center gap-3 rounded-3xl border-2 border-leaf-600 bg-white text-xl font-bold text-leaf-700"
-            >
-              <ImagePlus className="h-7 w-7" /> 写真を選ぶ（複数OK）
+
+            <button onClick={() => camRef.current?.click()} className="surface flex items-center gap-4 p-4 text-left active:bg-leaf-50">
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gold text-white">
+                <Camera className="h-8 w-8" />
+              </span>
+              <span className="flex-1">
+                <span className="block text-xl">まとめて撮る</span>
+                <span className="block text-sm font-normal text-stone-500">複数の食材をいっぺんに写す</span>
+              </span>
             </button>
-            <button
-              onClick={() => {
-                setNotice("");
-                setDrafts([]);
-                setStep("confirm");
-                addManualAfter();
-              }}
-              className="h-14 rounded-2xl text-lg font-bold text-stone-600 underline"
-            >
+
+            <button onClick={() => galRef.current?.click()} className="btn-outline h-14 text-lg">
+              <ImagePlus className="h-5 w-5" /> 保存した写真から選ぶ
+            </button>
+            <button onClick={startManual} className="h-12 text-base text-leaf-600 underline">
               写真なしで手入力する
             </button>
-            <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => analyze(e.target.files)} />
-            <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={(e) => analyze(e.target.files)} />
+            {notice && <p className="rounded-lg bg-yellow-100 px-3 py-2 text-sm text-yellow-900">{notice}</p>}
+            <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => readFiles(e.target.files)} />
+            <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={(e) => readFiles(e.target.files)} />
+          </div>
+        )}
+
+        {step === "pair" && (
+          <div className="flex flex-1 flex-col overflow-y-auto">
+            <div className="flex-1 px-4 pt-5">
+              <button onClick={() => setStep("pick")} className="mb-3 text-base text-leaf-600 underline">
+                ← 戻る
+              </button>
+              <div className="grid gap-4">
+                {[
+                  { icon: Package, title: "① 商品名がわかる面", hint: "パッケージの表、名前が見えるように", required: true },
+                  { icon: CalendarDays, title: "② 賞味期限の表示", hint: "日付の部分を大きく写す（なくてもOK）", required: false },
+                ].map((s, i) => (
+                  <div key={i} className="surface p-3">
+                    <p className="flex items-center gap-2 text-lg">
+                      <s.icon className="h-5 w-5 text-gold-dark" /> {s.title}
+                      {!s.required && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs">任意</span>}
+                    </p>
+                    <p className="text-sm font-normal text-stone-500">{s.hint}</p>
+                    {pair[i] ? (
+                      <div className="relative mt-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={pair[i]!} alt="" className="h-40 w-full rounded-lg object-cover" />
+                        <button
+                          onClick={() => setPair((p) => p.map((x, j) => (j === i ? null : x)))}
+                          aria-label="撮り直す"
+                          className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-black/60 text-white"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <button onClick={() => openPair(i, "cam")} className="btn-primary h-14 text-base">
+                          <Camera className="h-5 w-5" /> 撮る
+                        </button>
+                        <button onClick={() => openPair(i, "gal")} className="btn-outline h-14 text-base">
+                          <ImagePlus className="h-5 w-5" /> 選ぶ
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <input ref={pairCam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { setPairShot(e.target.files?.[0]); e.target.value = ""; }} />
+              <input ref={pairGal} type="file" accept="image/*" hidden onChange={(e) => { setPairShot(e.target.files?.[0]); e.target.value = ""; }} />
+              {notice && <p className="mt-3 rounded-lg bg-yellow-100 px-3 py-2 text-sm text-yellow-900">{notice}</p>}
+            </div>
+            <div className="shrink-0 border-t border-gold/30 bg-white p-4 pb-safe">
+              <button
+                onClick={() => run(pair.filter((x): x is string => !!x), "pair").then(() => setPair([null, null]))}
+                disabled={!pair[0]}
+                className="btn-primary h-16 w-full text-xl"
+              >
+                AIで読み取る
+              </button>
+            </div>
           </div>
         )}
 
@@ -135,31 +236,28 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
             <div className="flex gap-2">
               {previews.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={p} alt="" className="h-20 w-20 rounded-xl object-cover" />
+                <img key={i} src={p} alt="" className="h-20 w-20 rounded-lg border border-gold/40 object-cover" />
               ))}
             </div>
             <Loader2 className="h-14 w-14 animate-spin text-leaf-600" />
-            <p className="text-xl font-bold">AIが食材を見ています…</p>
+            <p className="text-xl">AIが読み取っています…</p>
           </div>
         )}
 
         {step === "confirm" && (
           <>
-            <div className="flex-1 overflow-y-auto px-4 pb-4">
-              <p className="text-lg font-bold">これで合っていますか？</p>
-              <p className="text-sm text-stone-600">日数や保存場所は直せます。</p>
-              {notice && <p className="mt-2 rounded-xl bg-yellow-100 px-3 py-2 text-sm font-bold text-yellow-900">{notice}</p>}
+            <div className="flex-1 overflow-y-auto px-4 pb-4 pt-4">
+              <p className="sec-title">これで合っていますか？</p>
+              <p className="mt-2 text-sm font-normal text-stone-600">日数や保存場所は直せます。</p>
+              {notice && <p className="mt-2 rounded-lg bg-yellow-100 px-3 py-2 text-sm text-yellow-900">{notice}</p>}
               <ul className="mt-3 flex flex-col gap-3">
                 {drafts.map((d) => (
-                  <li key={d.key} className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm">
+                  <li key={d.key} className="surface p-4">
                     <div className="flex items-center gap-2">
                       <span className="text-3xl">{CATEGORY_EMOJI[d.category]}</span>
                       <input
                         value={d.name}
-                        onChange={(e) => {
-                          const name = e.target.value;
-                          patch(d.key, { name });
-                        }}
+                        onChange={(e) => patch(d.key, { name: e.target.value })}
                         onBlur={() => {
                           // 手入力の名前から、保存場所・日数を自動推定（未編集の項目のみ）
                           if (d.name.trim() && d.daysUntilExpiry === 7 && d.storage === "冷蔵" && d.category === "調味料・その他") {
@@ -168,7 +266,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                           }
                         }}
                         placeholder="食材名"
-                        className="h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-200 px-3 text-xl font-extrabold outline-none focus:border-leaf-500"
+                        className="field h-12 min-w-0 flex-1 px-3 text-xl"
                       />
                       <button
                         onClick={() => setDrafts((ds) => ds.filter((x) => x.key !== d.key))}
@@ -179,13 +277,9 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                       </button>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-1">
+                    <div className="seg mt-3 grid-cols-3">
                       {STORAGES.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => patch(d.key, { storage: s })}
-                          className={`h-11 rounded-lg text-base font-bold ${d.storage === s ? "bg-white text-leaf-700 shadow" : "text-stone-500"}`}
-                        >
+                        <button key={s} aria-selected={d.storage === s} onClick={() => patch(d.key, { storage: s })} className="seg-btn h-11">
                           {s}
                         </button>
                       ))}
@@ -194,7 +288,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                     <select
                       value={d.category}
                       onChange={(e) => patch(d.key, { category: e.target.value as DraftFood["category"] })}
-                      className="mt-2 h-11 w-full rounded-xl border-2 border-stone-200 bg-white px-3 text-base"
+                      className="field mt-2 h-11 w-full px-3 text-base"
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -205,18 +299,23 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
 
                     <div className="mt-3 flex items-center gap-2">
                       <button
-                        onClick={() => patch(d.key, { daysUntilExpiry: Math.max(0, d.daysUntilExpiry - 1) })}
-                        className="flex h-14 w-24 items-center justify-center gap-1 rounded-2xl border-2 border-stone-300 bg-white text-lg font-bold active:bg-stone-100"
+                        onClick={() => patch(d.key, { daysUntilExpiry: Math.max(0, d.daysUntilExpiry - 1), expiryDate: undefined })}
+                        className="btn-outline h-14 w-24 text-lg"
                       >
                         <Minus className="h-5 w-5" /> 1日
                       </button>
                       <div className="flex-1 text-center">
-                        <p className="text-xl font-extrabold">あと{d.daysUntilExpiry}日</p>
-                        <p className="text-sm text-stone-500">{formatMD(addDaysFromToday(d.daysUntilExpiry))}まで</p>
+                        <p className="text-xl">あと{d.daysUntilExpiry}日</p>
+                        <p className="text-sm font-normal text-stone-500">{formatMD(addDaysFromToday(d.daysUntilExpiry))}まで</p>
+                        {d.expiryDate && (
+                          <span className="mt-0.5 inline-block rounded-full bg-gold/20 px-2 py-0.5 text-xs text-gold-dark">
+                            📅 ラベルから読み取り
+                          </span>
+                        )}
                       </div>
                       <button
-                        onClick={() => patch(d.key, { daysUntilExpiry: Math.min(365, d.daysUntilExpiry + 1) })}
-                        className="flex h-14 w-24 items-center justify-center gap-1 rounded-2xl border-2 border-stone-300 bg-white text-lg font-bold active:bg-stone-100"
+                        onClick={() => patch(d.key, { daysUntilExpiry: Math.min(365, d.daysUntilExpiry + 1), expiryDate: undefined })}
+                        className="btn-outline h-14 w-24 text-lg"
                       >
                         <Plus className="h-5 w-5" /> 1日
                       </button>
@@ -224,19 +323,17 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                   </li>
                 ))}
               </ul>
-              <button
-                onClick={addManual}
-                className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-leaf-500 text-lg font-bold text-leaf-700"
-              >
-                <Plus className="h-5 w-5" /> 食材を手入力で追加
-              </button>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button onClick={() => { setNotice(""); setStep("pair"); }} className="btn-outline h-14 text-base">
+                  <Camera className="h-5 w-5" /> 写真で追加
+                </button>
+                <button onClick={() => setDrafts((ds) => [...ds, blank()])} className="btn-outline h-14 text-base">
+                  <Plus className="h-5 w-5" /> 手入力で追加
+                </button>
+              </div>
             </div>
-            <div className="shrink-0 border-t border-stone-200 bg-white p-4 pb-safe">
-              <button
-                onClick={commit}
-                disabled={!drafts.some((d) => d.name.trim())}
-                className="h-16 w-full rounded-2xl bg-leaf-600 text-xl font-extrabold text-white shadow-lg active:bg-leaf-700 disabled:opacity-40"
-              >
+            <div className="shrink-0 border-t border-gold/30 bg-white p-4 pb-safe">
+              <button onClick={commit} disabled={!drafts.some((d) => d.name.trim())} className="btn-primary h-16 w-full text-xl">
                 🧊 まとめて冷蔵庫に入れる（{drafts.filter((d) => d.name.trim()).length}品）
               </button>
             </div>
@@ -245,9 +342,4 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
-
-  // 「写真なしで手入力」: 空の1行を最初から出す
-  function addManualAfter() {
-    setDrafts([{ key: uid(), name: "", category: "調味料・その他", storage: "冷蔵", daysUntilExpiry: 7 }]);
-  }
 }

@@ -39,9 +39,12 @@ export interface ShoppingItem {
   movedToFridge?: boolean;
 }
 
+/** 誰かの行動の種類（通知・履歴に出る） */
+export type LogType = "shop_added" | "bought" | "fridge_added" | "used_up" | "frozen" | "fridge";
+
 export interface ActivityLog {
   id: string;
-  type: "bought" | "fridge";
+  type: LogType;
   memberId: string;
   memberEmoji: string;
   memberName: string;
@@ -63,4 +66,6 @@ export interface DraftFood {
   category: Category;
   storage: Storage;
   daysUntilExpiry: number;
+  /** ラベル写真から読み取った賞味期限（YYYY-MM-DD） */
+  expiryDate?: string;
 }

@@ -3,20 +3,24 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-import { CATEGORY_LIST as CATEGORIES, STORAGE_LIST as STORAGES, PROMPT, sanitizeItems } from "@/lib/prompt";
+import { CATEGORY_LIST as CATEGORIES, STORAGE_LIST as STORAGES, PROMPT, pairPrompt, sanitizeItems } from "@/lib/prompt";
 
 export async function POST(req: Request) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return NextResponse.json({ error: "no_key" }, { status: 503 });
 
   let images: string[] = [];
+  let mode = "multi";
+  let today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   try {
     const body = await req.json();
     images = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
+    if (body.mode === "pair") mode = "pair";
+    if (typeof body.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.today)) today = body.today;
   } catch {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
-  const parts: unknown[] = [{ text: PROMPT }];
+  const parts: unknown[] = [{ text: mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT }];
   for (const img of images) {
     const m = /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(img);
     if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
@@ -40,6 +44,7 @@ export async function POST(req: Request) {
               category: { type: "STRING", enum: CATEGORIES },
               storage: { type: "STRING", enum: STORAGES },
               daysUntilExpiry: { type: "INTEGER" },
+              expiryDate: { type: "STRING" },
             },
             required: ["name", "category", "storage", "daysUntilExpiry"],
           },

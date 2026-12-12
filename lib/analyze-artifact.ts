@@ -1,4 +1,4 @@
-import { PROMPT, sanitizeItems } from "./prompt";
+import { PROMPT, pairPrompt, sanitizeItems, type AnalyzeMode } from "./prompt";
 import type { AnalyzeResult } from "./analyze";
 
 function toBlob(dataUrl: string) {
@@ -11,13 +11,14 @@ function toBlob(dataUrl: string) {
 }
 
 /** アーティファクト版: ページに用意された Claude の画像認識(sample)を使う */
-export async function analyzeImages(images: string[]): Promise<AnalyzeResult> {
+export async function analyzeImages(images: string[], mode: AnalyzeMode, today: string): Promise<AnalyzeResult> {
   try {
     const sample = await (window as any).claude?.use?.("sample");
     if (!sample) return { ok: false, reason: "unavailable" };
     const limits = await sample.limits?.();
     if (!limits?.images) return { ok: false, reason: "unavailable" };
-    const out = await sample.json(PROMPT, { images: images.map(toBlob), modelTier: "default" });
+    const prompt = mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT;
+    const out = await sample.json(prompt, { images: images.map(toBlob), modelTier: "default" });
     return { ok: true, items: sanitizeItems(out) };
   } catch (e: any) {
     return { ok: false, reason: e?.code === "not_granted" ? "unavailable" : "error" };

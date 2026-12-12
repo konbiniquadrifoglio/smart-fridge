@@ -176,6 +176,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const currentUser = useMemo(() => data.members.find((m) => m.id === userId) ?? null, [data.members, userId]);
   const me = () => dataRef.current.members.find((m) => m.id === userRef.current);
+  /** 操作した人・内容・時刻を記録する（他の家族への通知と履歴のもと） */
+  const mkLog = (type: ActivityLog["type"], item: string): ActivityLog | null => {
+    const u = me();
+    if (!u) return null;
+    return { id: uid(), type, memberId: u.id, memberEmoji: u.emoji, memberName: u.name, item, at: new Date().toISOString() };
+  };
+  const withLog = (d: AppData, log: ActivityLog | null): AppData =>
+    log ? { ...d, logs: [log, ...d.logs].slice(0, 100) } : d;
 
   const store: Store = {
     ready,
@@ -217,21 +225,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         addedBy: u.id,
         createdAt: now,
       }));
-      commit((d) => ({ ...d, inventory: [...d.inventory, ...items] }));
+      const label = items.length > 1 ? `${items[0].name} ほか${items.length - 1}品` : items[0].name;
+      const log = mkLog("fridge_added", label);
+      commit((d) => withLog({ ...d, inventory: [...d.inventory, ...items] }, log));
     },
     useUp: (id) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);
       if (!item) return undefined;
-      commit((d) => ({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }));
+      const log = mkLog("used_up", item.name);
+      commit((d) => withLog({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }, log));
       return item;
     },
-    moveToFreezer: (id) =>
-      commit((d) => ({
-        ...d,
-        inventory: d.inventory.map((i) =>
-          i.id === id && i.storage !== "冷凍" ? { ...i, storage: "冷凍", expiresOn: addDays(i.expiresOn, 20) } : i
-        ),
-      })),
+    moveToFreezer: (id) => {
+      const item = dataRef.current.inventory.find((i) => i.id === id);
+      if (!item || item.storage === "冷凍") return;
+      const log = mkLog("frozen", item.name);
+      commit((d) =>
+        withLog(
+          {
+            ...d,
+            inventory: d.inventory.map((i) => (i.id === id ? { ...i, storage: "冷凍", expiresOn: addDays(i.expiresOn, 20) } : i)),
+          },
+          log
+        )
+      );
+    },
 
     addShopping: (name) => {
       const u = me();
@@ -239,7 +257,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!u || !n) return "invalid";
       if (dataRef.current.shopping.some((s) => !s.done && s.name === n)) return "duplicate";
       const item: ShoppingItem = { id: uid(), name: n, addedBy: u.id, createdAt: new Date().toISOString(), done: false };
-      commit((d) => ({ ...d, shopping: [item, ...d.shopping] }));
+      const log = mkLog("shop_added", n);
+      commit((d) => withLog({ ...d, shopping: [item, ...d.shopping] }, log));
       return "added";
     },
     removeShopping: (id) => commit((d) => ({ ...d, shopping: d.shopping.filter((s) => s.id !== id) })),
@@ -277,11 +296,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         id: uid(), name: item.name, category: g.category, storage: g.storage,
         expiresOn: addDaysFromToday(g.days), addedBy: u.id, createdAt: new Date().toISOString(),
       };
-      commit((d) => ({
-        ...d,
-        inventory: [...d.inventory, inv],
-        shopping: d.shopping.map((s) => (s.id === id ? { ...s, movedToFridge: true } : s)),
-      }));
+      const log = mkLog("fridge_added", item.name);
+      commit((d) =>
+        withLog(
+          {
+            ...d,
+            inventory: [...d.inventory, inv],
+            shopping: d.shopping.map((s) => (s.id === id ? { ...s, movedToFridge: true } : s)),
+          },
+          log
+        )
+      );
       return inv;
     },
     onRemoteLog: (cb) => {

@@ -54,9 +54,12 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <title>みんなの冷蔵庫</title>
-<meta name="claude:search" content="家族で使える冷蔵庫の在庫管理と共有買い物リストのスマホ向けウェブアプリ。賞味期限が近い食材を赤・黄色で警告し、買い物リストにチェックすると誰が何を買ったか家族全員に通知が出る。食材の写真をAIが認識して一括登録できる。オフホワイトと緑を基調にした、大きな文字のキッチン風デザイン。">
+<meta name="claude:search" content="家族で使える冷蔵庫の在庫管理と共有買い物リストのスマホ向けウェブアプリ。賞味期限が近い食材を赤・黄色で警告し、家族の誰かが買い物リストに追加・購入したり、冷蔵庫の中身を変えると全員に通知が出る。商品名と賞味期限の写真2枚をAIが読み取って登録できる。深い緑とゴールドを基調にした、手書き風フォントの上品なデザイン。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#4A8230">
+<meta name="theme-color" content="#1F3D36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>${css}</style>
 </head>
 <body class="font-sans antialiased">

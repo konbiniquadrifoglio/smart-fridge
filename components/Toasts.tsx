@@ -36,7 +36,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <button
             key={b.id}
             onClick={() => setBanners((x) => x.filter((y) => y.id !== b.id))}
-            className="anim-down pointer-events-auto flex items-center gap-3 rounded-2xl bg-leaf-700 px-4 py-2.5 text-left text-base font-bold text-white shadow-xl"
+            className="anim-down pointer-events-auto flex items-center gap-3 rounded-xl border border-gold-light/40 bg-leaf-600 px-4 py-2.5 text-left text-base text-white shadow-xl"
           >
             <Bell className="h-6 w-6 shrink-0" />
             <span className="flex-1">{b.text}</span>
@@ -49,16 +49,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="anim-up pointer-events-auto flex items-center gap-3 rounded-2xl bg-stone-800 px-4 py-3 text-white shadow-xl"
+            className="anim-up pointer-events-auto flex items-center gap-3 rounded-xl bg-leaf-700 px-4 py-3 text-white shadow-xl"
           >
-            <span className="flex-1 text-base font-bold leading-snug">{t.message}</span>
+            <span className="flex-1 text-base leading-snug">{t.message}</span>
             {t.actionLabel && (
               <button
                 onClick={() => {
                   t.onAction?.();
                   setToasts((x) => x.filter((y) => y.id !== t.id));
                 }}
-                className="h-11 shrink-0 rounded-xl bg-leaf-500 px-4 text-base font-bold text-white active:bg-leaf-600"
+                className="btn h-11 shrink-0 bg-gold-light px-4 text-base text-leaf-700 active:bg-gold"
               >
                 {t.actionLabel}
               </button>

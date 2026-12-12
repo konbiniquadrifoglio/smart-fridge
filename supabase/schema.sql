@@ -33,7 +33,7 @@ create table if not exists public.shopping_items (
 
 create table if not exists public.activity_logs (
   id            text primary key,
-  type          text not null check (type in ('bought','fridge')),
+  type          text not null check (type in ('shop_added','bought','fridge_added','used_up','frozen','fridge')),
   member_id     text not null,
   member_emoji  text not null,
   member_name   text not null,
@@ -73,3 +73,8 @@ begin
     end if;
   end loop;
 end $$;
+
+-- 既存のDBを更新する場合: ログの種類を増やした（買い物追加・冷蔵庫に入れた・使い切った・冷凍に移した）
+alter table public.activity_logs drop constraint if exists activity_logs_type_check;
+alter table public.activity_logs add constraint activity_logs_type_check
+  check (type in ('shop_added','bought','fridge_added','used_up','frozen','fridge'));

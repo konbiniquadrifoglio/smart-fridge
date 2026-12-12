@@ -1,19 +1,41 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Bell, ChevronDown } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
-import { formatHM } from "@/lib/dates";
+import { logMessage } from "@/lib/activity";
 import FridgeView from "./FridgeView";
 import ShoppingView from "./ShoppingView";
 import ScanModal from "./ScanModal";
 import UserPicker from "./UserPicker";
+import ActivitySheet from "./ActivitySheet";
+
+const SEEN_KEY = "sf:seenAt";
 
 export default function AppShell() {
   const { ready, syncError, currentUser, pickerOpen, openPicker, data, onRemoteLog } = useStore();
   const { banner } = useUi();
   const [tab, setTab] = useState<"fridge" | "shop">("fridge");
   const [scanOpen, setScanOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [seenAt, setSeenAt] = useState<string>("");
+
+  // 「みんなの動き」を最後に見た時刻（初回は今。過去分で未読バッジが山積みにならないように）
+  useEffect(() => {
+    let v: string | null = null;
+    try {
+      v = localStorage.getItem(SEEN_KEY);
+      if (!v) localStorage.setItem(SEEN_KEY, (v = new Date().toISOString()));
+    } catch {}
+    setSeenAt(v ?? new Date().toISOString());
+  }, []);
+  const markSeen = () => {
+    const now = new Date().toISOString();
+    setSeenAt(now);
+    try {
+      localStorage.setItem(SEEN_KEY, now);
+    } catch {}
+  };
 
   // PWA: Service Worker 登録
   useEffect(() => {
@@ -24,57 +46,68 @@ export default function AppShell() {
     }
   }, []);
 
-  // 他の端末（他タブ）で誰かが買ったら即バナー
+  // 他の家族が何か操作したら、すぐ上部にバナーで知らせる
   useEffect(() => {
-    onRemoteLog((l) => {
-      if (l.type === "bought") banner(`${l.memberEmoji} ${l.memberName} が『${l.item}』を買いました（${formatHM(l.at)}）`);
-    });
+    onRemoteLog((l) => banner(logMessage(l)));
   }, [onRemoteLog, banner]);
 
   if (!ready) return <div className="grid min-h-dvh place-items-center text-5xl">🧊</div>;
 
   const todoCount = data.shopping.filter((s) => !s.done).length;
+  const unread = data.logs.filter((l) => l.at > seenAt && l.memberId !== currentUser?.id).length;
   const firstTime = !currentUser;
 
   return (
     <div className="mx-auto min-h-dvh max-w-md">
-      <header
-        className="sticky top-0 z-30 flex h-[68px] items-center justify-between bg-cream/95 px-4 pt-safe backdrop-blur"
-        style={{ boxSizing: "content-box" }}
-      >
-        <h1 className="text-2xl font-extrabold text-leaf-700">
-          {tab === "fridge" ? "🧊 冷蔵庫の中身" : "🛒 買い物リスト"}
-        </h1>
-        {currentUser && (
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-gradient-to-br from-[#2a5247] via-leaf-600 to-leaf-700 px-4 pb-4 pt-safe shadow-[0_1px_0_#B8934A,0_6px_18px_-10px_rgba(22,44,39,.6)]">
+        <h1 className="pt-4 text-[26px] tracking-wide text-white">{tab === "fridge" ? "冷蔵庫の中身" : "買い物リスト"}</h1>
+        <div className="flex items-center gap-2 pt-4">
           <button
-            onClick={openPicker}
-            aria-label="使う人を切り替える"
-            className="flex h-12 items-center gap-1 rounded-full border-2 border-leaf-500 bg-leaf-50 pl-3 pr-2 text-lg font-bold text-leaf-700"
+            onClick={() => {
+              setLogOpen(true);
+              markSeen();
+            }}
+            aria-label="みんなの動き"
+            className="relative grid h-12 w-12 place-items-center rounded-full border border-gold-light/50 bg-gold-light/15 text-gold-light"
           >
-            {currentUser.emoji} {currentUser.name}
-            <ChevronDown className="h-5 w-5" />
+            <Bell className="h-6 w-6" />
+            {unread > 0 && (
+              <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-sm text-white ring-2 ring-leaf-600">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
           </button>
-        )}
+          {currentUser && (
+            <button
+              onClick={openPicker}
+              aria-label="使う人を切り替える"
+              className="flex h-12 items-center gap-1 rounded-full border border-gold-light/50 bg-gold-light/15 pl-3 pr-2 text-lg text-gold-light"
+            >
+              {currentUser.emoji} {currentUser.name}
+              <ChevronDown className="h-5 w-5" />
+            </button>
+          )}
+        </div>
       </header>
 
       {syncError && (
-        <p className="mx-4 mb-2 rounded-2xl bg-red-100 px-4 py-3 text-base font-bold text-red-700">
-          ⚠️ 家族との同期に失敗しました。通信とSupabase設定を確認してください。
+        <p className="mx-4 mt-3 rounded-lg bg-red-100 px-4 py-3 text-base text-red-700">
+          ⚠️ 家族との同期に失敗しました。通信と接続設定を確認してください。
           <span className="mt-1 block break-all text-xs font-normal">{syncError}</span>
         </p>
       )}
-      <main className="px-4 pb-40">{tab === "fridge" ? <FridgeView /> : <ShoppingView />}</main>
+      <main className="px-4 pb-44">{tab === "fridge" ? <FridgeView onScan={() => setScanOpen(true)} /> : <ShoppingView />}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-safe">
-        <div className="mx-auto grid max-w-md grid-cols-3 items-end">
+      <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
+        <div className="mx-auto mb-2 grid max-w-md grid-cols-3 items-end rounded-[34px] border border-white/70 bg-white/85 px-1 py-1 shadow-[0_10px_30px_-8px_rgba(30,25,10,.28),0_0_0_.5px_rgba(184,147,74,.45)] backdrop-blur-xl">
           <TabButton active={tab === "fridge"} onClick={() => setTab("fridge")} emoji="🧊" label="冷蔵庫" />
           <div className="flex justify-center">
             <button
               onClick={() => setScanOpen(true)}
-              className="-mt-7 mb-1 flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border-4 border-white bg-leaf-600 text-white shadow-xl active:bg-leaf-700"
+              className="-mt-8 mb-1 flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full border-[3px] border-gold-light bg-leaf-600 text-white shadow-[0_6px_16px_rgba(31,61,54,.4)] active:bg-leaf-700"
             >
               <span className="text-3xl leading-none">📷</span>
-              <span className="mt-1 text-xs font-extrabold">食材を撮る</span>
+              <span className="mt-1 text-xs tracking-wide">食材を撮る</span>
             </button>
           </div>
           <TabButton active={tab === "shop"} onClick={() => setTab("shop")} emoji="🛒" label="買い物" badge={todoCount} />
@@ -82,6 +115,7 @@ export default function AppShell() {
       </nav>
 
       {scanOpen && <ScanModal onClose={() => setScanOpen(false)} />}
+      {logOpen && <ActivitySheet onClose={() => setLogOpen(false)} />}
       {(firstTime || pickerOpen) && <UserPicker firstTime={firstTime} />}
     </div>
   );
@@ -92,18 +126,17 @@ function TabButton({ active, onClick, emoji, label, badge }: { active: boolean; 
     <button
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative flex h-20 flex-col items-center justify-center gap-0.5 ${active ? "text-leaf-700" : "text-stone-500"}`}
+      className={`relative flex h-[72px] flex-col items-center justify-center gap-0.5 rounded-[28px] ${active ? "bg-leaf-600/10 text-leaf-600" : "text-stone-500"}`}
     >
-      {active && <span className="absolute inset-x-6 top-0 h-1 rounded-b bg-leaf-600" />}
       <span className="relative text-3xl leading-none">
         {emoji}
         {!!badge && (
-          <span className="absolute -right-4 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-sm font-extrabold text-white">
+          <span className="absolute -right-4 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-sm text-white ring-2 ring-white">
             {badge}
           </span>
         )}
       </span>
-      <span className="text-base font-extrabold">{label}</span>
+      <span className="text-base tracking-wide">{label}</span>
     </button>
   );
 }

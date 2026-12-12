@@ -16,7 +16,7 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
     <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-cream px-5 pb-10 pt-safe">
       <div className="mx-auto w-full max-w-md">
         <div className="flex items-center justify-between pt-6">
-          <h1 className="text-3xl font-extrabold text-leaf-700">使う人を選んでね</h1>
+          <h1 className="text-3xl tracking-wide text-leaf-600">使う人を選んでね</h1>
           {!firstTime && currentUser && (
             <button onClick={closePicker} aria-label="閉じる" className="grid h-12 w-12 place-items-center rounded-full bg-stone-200">
               <X className="h-6 w-6" />
@@ -30,10 +30,10 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
         <div className="mt-6 flex flex-col gap-4">
           {data.members.map((m) =>
             editing ? (
-              <div key={m.id} className="flex items-center gap-3 rounded-3xl border-2 border-stone-200 bg-white p-3">
+              <div key={m.id} className="flex items-center gap-3 rounded-lg border-2 border-stone-200 bg-white p-3">
                 <button
                   onClick={() => updateMember(m.id, { emoji: nextEmoji(m.emoji) })}
-                  className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-leaf-50 text-4xl"
+                  className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-50 text-4xl"
                   aria-label="絵文字を変える"
                 >
                   {m.emoji}
@@ -42,29 +42,29 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
                   value={m.name}
                   onChange={(e) => updateMember(m.id, { name: e.target.value })}
                   maxLength={10}
-                  className="h-14 min-w-0 flex-1 rounded-xl border-2 border-stone-300 px-3 text-xl font-bold outline-none focus:border-leaf-500"
+                  className="h-14 min-w-0 flex-1 rounded-xl border-2 border-stone-300 px-3 text-xl  outline-none focus:border-leaf-500"
                 />
               </div>
             ) : (
               <button
                 key={m.id}
                 onClick={() => selectUser(m.id)}
-                className={`flex h-24 items-center gap-5 rounded-3xl border-2 px-6 text-left shadow-sm active:scale-[0.98] ${
-                  currentUser?.id === m.id ? "border-leaf-600 bg-leaf-50" : "border-stone-200 bg-white"
+                className={`flex h-24 items-center gap-5 rounded-lg border-2 px-6 text-left shadow-sm active:scale-[0.98] ${
+                  currentUser?.id === m.id ? "border-leaf-600 bg-leaf-50" : "border-gold/30 bg-[#fffdfa]"
                 }`}
               >
                 <span className="text-5xl">{m.emoji}</span>
-                <span className="flex-1 text-2xl font-extrabold">{m.name}</span>
+                <span className="flex-1 text-2xl ">{m.name}</span>
                 {currentUser?.id === m.id && <Check className="h-8 w-8 text-leaf-600" />}
               </button>
             )
           )}
 
           {editing && (
-            <div className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-leaf-500 bg-white p-3">
+            <div className="flex items-center gap-3 rounded-lg border-2 border-dashed border-leaf-500 bg-white p-3">
               <button
                 onClick={() => setNewEmoji(nextEmoji(newEmoji))}
-                className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-leaf-50 text-4xl"
+                className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-leaf-50 text-4xl"
                 aria-label="絵文字を変える"
               >
                 {newEmoji}
@@ -93,7 +93,7 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
 
         <button
           onClick={() => setEditing(!editing)}
-          className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white text-lg font-bold text-stone-700"
+          className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-stone-300 bg-white text-lg  text-stone-700"
         >
           {editing ? <Check className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
           {editing ? "できた" : "名前を変える・家族を追加"}

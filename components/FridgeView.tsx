@@ -13,7 +13,7 @@ const STORAGE_STYLE: Record<string, string> = {
   野菜室: "bg-emerald-100 text-emerald-800",
 };
 
-export default function FridgeView() {
+export default function FridgeView({ onScan }: { onScan: () => void }) {
   const { data, useUp, moveToFreezer, addShopping } = useStore();
   const { toast, banner } = useUi();
   const [tab, setTab] = useState<(typeof TABS)[number]>("すべて");
@@ -42,32 +42,43 @@ export default function FridgeView() {
 
   return (
     <div>
-      <div style={{ top: "calc(68px + env(safe-area-inset-top))" }} className="sticky z-20 -mx-4 bg-cream/95 px-4 pb-3 pt-3 backdrop-blur">
-        <div role="tablist" className="grid grid-cols-4 gap-1 rounded-2xl bg-stone-200 p-1">
+      {/* ヒーロー: 期限が近いものの要約 */}
+      <section className="relative mt-4 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2b2926] to-[#1c1b19] p-5 text-white shadow-[0_10px_26px_-14px_rgba(0,0,0,.6)]">
+        <span className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full border border-gold-light/35" />
+        <p className="text-xs tracking-[.14em] text-gold-light">{urgent > 0 ? "EXPIRING SOON" : "ALL GOOD"}</p>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <p className="text-xl leading-snug">
+            {urgent > 0 ? (
+              <>
+                今日・明日までが{" "}
+                <span className="whitespace-nowrap">
+                  <span className="text-3xl text-[#ff8f86]">{urgent}</span> 品
+                </span>
+              </>
+            ) : (
+              "期限の近いものはありません"
+            )}
+          </p>
+          <button onClick={onScan} className="relative z-10 shrink-0 rounded-full bg-white px-4 py-2.5 text-sm text-[#1c1b19] active:opacity-80">
+            食材を足す
+          </button>
+        </div>
+      </section>
+
+      <div className="mt-4 pb-3">
+        <div role="tablist" className="seg grid-cols-4">
           {TABS.map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`h-12 rounded-xl text-base font-bold ${tab === t ? "bg-white text-leaf-700 shadow" : "text-stone-600"}`}
-            >
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="seg-btn">
               {t}
             </button>
           ))}
         </div>
       </div>
 
-      {urgent > 0 && (
-        <p className="mb-3 rounded-2xl bg-red-100 px-4 py-3 text-lg font-bold text-red-700">
-          ⚠️ 今日・明日までが {urgent} 品あります
-        </p>
-      )}
-
       {items.length === 0 ? (
         <div className="mt-12 text-center text-stone-500">
           <p className="text-6xl">🧊</p>
-          <p className="mt-4 text-xl font-bold">ここには何も入っていません</p>
+          <p className="mt-4 text-xl">ここには何も入っていません</p>
           <p className="mt-1 text-base">下の「📷 食材を撮る」で登録できます</p>
         </div>
       ) : (
@@ -92,24 +103,24 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
       ? "border-2 border-red-500 bg-red-50"
       : level === "yellow"
       ? "border-2 border-yellow-400 bg-yellow-50"
-      : "border border-stone-200 bg-white";
+      : "border border-gold/30 bg-[#fffdfa]";
   return (
-    <li className={`rounded-3xl p-4 shadow-sm ${box}`}>
+    <li className={`rounded-lg p-4 shadow-[0_8px_22px_-16px_rgba(40,35,20,.35)] ${box}`}>
       <div className="flex items-start gap-3">
         <span className="text-4xl leading-none">{CATEGORY_EMOJI[it.category]}</span>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-xl font-extrabold leading-tight">{it.name}</p>
-          <span className={`mt-1 inline-block rounded-full px-3 py-0.5 text-sm font-bold ${STORAGE_STYLE[it.storage]}`}>
+          <p className="break-words text-xl leading-tight">{it.name}</p>
+          <span className={`mt-1 inline-block rounded-full px-3 py-0.5 text-sm ${STORAGE_STYLE[it.storage]}`}>
             {it.storage}
           </span>
         </div>
         <div className="shrink-0 text-right">
           {level === "red" ? (
-            <span className="inline-block rounded-full bg-red-600 px-3 py-1 text-base font-extrabold text-white">
+            <span className="inline-block rounded-full bg-red-600 px-3 py-1 text-base text-white">
               ⚠️ {expiryLabel(it.expiresOn)}
             </span>
           ) : (
-            <span className={`text-lg font-extrabold ${level === "yellow" ? "text-yellow-800" : "text-stone-700"}`}>
+            <span className={`text-lg ${level === "yellow" ? "text-yellow-800" : "text-stone-700"}`}>
               {expiryLabel(it.expiresOn)}
             </span>
           )}
@@ -119,14 +130,14 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
       <div className="mt-3 flex gap-2">
         <button
           onClick={onUseUp}
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-leaf-600 text-lg font-bold text-white active:bg-leaf-700"
+          className="btn-primary h-12 flex-1 text-lg"
         >
           <Check className="h-5 w-5" /> 使い切った
         </button>
         {it.storage !== "冷凍" && (
           <button
             onClick={onFreeze}
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-indigo-400 bg-white text-lg font-bold text-indigo-700 active:bg-indigo-50"
+            className="btn h-12 flex-1 border-[1.5px] border-indigo-400 bg-white text-lg text-indigo-700 active:bg-indigo-50"
           >
             <Snowflake className="h-5 w-5" /> 冷凍へ移動
           </button>

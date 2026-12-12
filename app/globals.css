@@ -2,11 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body { background: #FBF9F4; color: #2B2B26; -webkit-tap-highlight-color: transparent; }
-body { font-size: 17px; overscroll-behavior-y: none; }
-button { touch-action: manipulation; }
+html, body { background: #F6F5F1; color: #1C1B19; -webkit-tap-highlight-color: transparent; }
+body { font-size: 17px; font-weight: 600; overscroll-behavior-y: none; }
+button { touch-action: manipulation; font-weight: 600; }
+input, select { font-family: inherit; font-weight: 600; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .pt-safe { padding-top: env(safe-area-inset-top); }
+
+@layer components {
+  /* カード面（細いゴールドの縁取り） */
+  .surface { @apply rounded-lg border border-gold/30 bg-[#fffdfa] shadow-[0_8px_22px_-16px_rgba(40,35,20,.35)]; }
+  /* ボタン（丸み＋字間） */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-wider transition active:scale-[.98] disabled:opacity-40; }
+  .btn-primary { @apply btn bg-leaf-600 text-white active:bg-leaf-700; }
+  .btn-outline { @apply btn border-[1.5px] border-leaf-600/40 bg-white text-leaf-600 active:bg-leaf-50; }
+  /* 見出し（ゴールドの下線） */
+  .sec-title { @apply border-b border-gold/40 pb-2 text-lg font-semibold tracking-wide text-[#2d2a24]; }
+  /* セグメント切り替え */
+  .seg { @apply grid gap-1 rounded-xl bg-leaf-600/10 p-1; }
+  .seg-btn { @apply h-12 rounded-lg text-base text-stone-600; }
+  .seg-btn[aria-selected="true"] { @apply bg-white text-leaf-700 shadow-[0_1px_4px_rgba(40,35,20,.18),inset_0_-2px_0_#D8BF86]; }
+  .field { @apply rounded-xl bg-[rgba(60,55,40,.06)] outline-none focus:bg-white focus:shadow-[0_0_0_2px_#B8934A]; }
+}
+
 @keyframes slideDown { from { transform: translateY(-120%); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes slideUp { from { transform: translateY(120%); opacity: 0 } to { transform: none; opacity: 1 } }
 .anim-down { animation: slideDown .3s ease-out; }
