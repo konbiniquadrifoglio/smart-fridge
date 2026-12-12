@@ -117,7 +117,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
             <FoodCard key={it.id} it={it} onSplit={(n, to) => {
               splitInventory(it.id, n, to);
               banner(`『${it.name}』${isGName(it) ? `${n}g` : `${n}個`}を${LABEL[to]}に分けました`);
-            }} onUseUp={() => handleUseUp(it)} onFreeze={() => {
+            }} onUseUp={(n) => handleUseUp(it, n)} onFreeze={() => {
               moveToFreezer(it.id);
               banner(`『${it.name}』を冷凍に移しました（期限＋20日）`);
             }} />
