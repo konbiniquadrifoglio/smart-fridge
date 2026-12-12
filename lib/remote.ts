@@ -33,10 +33,12 @@ const fromInv = (i: InventoryItem) => ({
 });
 const toShop = (r: any): ShoppingItem => ({
   id: r.id, name: r.name, addedBy: r.added_by, createdAt: r.created_at, done: r.done, quantity: Math.max(1, Number(r.quantity) || 1),
+  price: r.price ?? undefined, store: r.store ?? undefined,
   boughtBy: r.bought_by ?? undefined, boughtAt: r.bought_at ?? undefined, movedToFridge: r.moved_to_fridge,
 });
 const fromShop = (s: ShoppingItem) => ({
   id: s.id, name: s.name, added_by: s.addedBy, created_at: s.createdAt, done: s.done, quantity: s.quantity ?? 1,
+  price: s.price ?? null, store: s.store ?? null,
   bought_by: s.boughtBy ?? null, bought_at: s.boughtAt ?? null, moved_to_fridge: !!s.movedToFridge,
 });
 const toLog = (r: any): ActivityLog => ({
@@ -100,8 +102,9 @@ export async function pushDiff(prev: AppData, next: AppData) {
     jobs.push(
       (async () => {
         const r = await c.from("shopping_items").upsert(rows);
-        if (r.error && /quantity/i.test(r.error.message)) {
-          return c.from("shopping_items").upsert(rows.map(({ quantity: _q, ...rest }) => rest));
+        if (r.error && /quantity|price|store/i.test(r.error.message)) {
+          // 新しい列がまだ無いDB（SQL未更新）でも動くよう、該当の列を外して再送する
+          return c.from("shopping_items").upsert(rows.map(({ quantity: _q, price: _p, store: _s, ...rest }) => rest));
         }
         return r;
       })()

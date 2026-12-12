@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Minus, Pencil, Plus, Trash2, X, JapaneseYen as Yen } from "lucide-react";
+import type { ShoppingItem } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { Avatar, Refrigerator } from "./Pict";
@@ -19,6 +20,59 @@ const loadQuick = (): string[] => {
   return DEFAULT_QUICK;
 };
 
+/** 買ったあとの「値段・お店」メモ（任意。押さなければ何も聞かれない） */
+function PriceNote({ item, stores, onSave }: { item: ShoppingItem; stores: string[]; onSave: (price: number | undefined, store: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState("");
+  const [store, setStore] = useState("");
+  const has = item.price !== undefined || !!item.store;
+  const start = () => {
+    setPrice(item.price !== undefined ? String(item.price) : "");
+    setStore(item.store ?? "");
+    setOpen(true);
+  };
+  if (!open) {
+    return (
+      <button onClick={start} className="mt-2 flex h-9 items-center gap-1 rounded-full border border-dashed border-gold/60 px-3 text-sm font-normal text-leaf-700 active:bg-gold/10">
+        <Yen className="h-4 w-4" />
+        {has ? `${item.price !== undefined ? `${item.price.toLocaleString()}円` : ""}${item.price !== undefined && item.store ? " ・ " : ""}${item.store ?? ""}` : "値段・お店をメモ（任意）"}
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 rounded-lg border border-gold/40 bg-white p-3">
+      <div className="flex gap-2">
+        <label className="flex h-12 w-32 shrink-0 items-center gap-1 rounded-xl bg-stone-100 px-3">
+          <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" placeholder="値段" className="w-full min-w-0 bg-transparent text-lg outline-none" />
+          <span className="text-sm font-normal text-stone-500">円</span>
+        </label>
+        <input value={store} onChange={(e) => setStore(e.target.value)} placeholder="お店" maxLength={20} className="field h-12 min-w-0 flex-1 px-3 text-lg" />
+      </div>
+      {stores.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {stores.map((st) => (
+            <button key={st} onClick={() => setStore(st)} className={`h-9 rounded-full border px-3 text-sm ${store === st ? "border-leaf-600 bg-leaf-600 text-white" : "border-gold/50 bg-white text-leaf-700"}`}>
+              {st}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button onClick={() => setOpen(false)} className="btn-outline h-11 text-base">やめる</button>
+        <button
+          onClick={() => {
+            onSave(price === "" ? undefined : Number(price), store);
+            setOpen(false);
+          }}
+          className="btn-primary h-11 text-base"
+        >
+          保存
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Stepper({ value, onChange, label, small }: { value: number; onChange: (v: number) => void; label: string; small?: boolean }) {
   const b = small ? "h-9 w-9" : "h-11 w-11";
   return (
@@ -35,7 +89,7 @@ function Stepper({ value, onChange, label, small }: { value: number; onChange: (
 }
 
 export default function ShoppingView() {
-  const { data, addShopping, setShoppingQuantity, removeShopping, toggleBought, memberById } = useStore();
+  const { data, addShopping, setShoppingQuantity, setShoppingPrice, removeShopping, toggleBought, memberById } = useStore();
   const { banner, toast } = useUi();
   const [text, setText] = useState("");
   const [qty, setQty] = useState(1);
@@ -52,6 +106,8 @@ export default function ShoppingView() {
   const [openBought, setOpenBought] = useState(true);
   const [moving, setMoving] = useState<{ id: string; name: string; quantity: number } | null>(null);
 
+  // 前に使ったお店（新しい順）を、選ぶボタンとして出す
+  const stores = Array.from(new Set(data.shopping.filter((s) => s.store).map((s) => s.store as string))).slice(0, 8);
   const todo = data.shopping.filter((s) => !s.done);
   const bought = data.shopping.filter((s) => s.done && s.boughtAt && isToday(s.boughtAt));
 
@@ -190,7 +246,8 @@ export default function ShoppingView() {
                 {bought.map((s) => {
                   const by = memberById(s.boughtBy ?? "");
                   return (
-                    <li key={s.id} className="flex items-center gap-3 rounded-lg bg-leaf-50 p-3">
+                    <li key={s.id} className="rounded-lg bg-leaf-50 p-3">
+                      <div className="flex items-center gap-3">
                       <button
                         onClick={() => toggleBought(s.id)}
                         aria-label="買ったを取り消す"
@@ -214,6 +271,8 @@ export default function ShoppingView() {
                           <Refrigerator className="mr-1 inline h-5 w-5 align-text-bottom" />冷蔵庫へ
                         </button>
                       )}
+                      </div>
+                      <PriceNote item={s} stores={stores} onSave={(p, st) => setShoppingPrice(s.id, p, st)} />
                     </li>
                   );
                 })}

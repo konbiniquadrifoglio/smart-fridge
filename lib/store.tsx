@@ -53,6 +53,7 @@ interface Store {
   moveToFreezer: (id: string) => void;
   addShopping: (name: string, quantity?: number) => "added" | "duplicate" | "invalid";
   setShoppingQuantity: (id: string, quantity: number) => void;
+  setShoppingPrice: (id: string, price: number | undefined, store: string) => void;
   removeShopping: (id: string) => void;
   toggleBought: (id: string) => ShoppingItem | undefined;
   moveBoughtToFridge: (id: string) => InventoryItem | undefined;
@@ -301,6 +302,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setShoppingQuantity: (id, quantity) => {
       const q = Math.min(99, Math.max(1, Math.round(quantity) || 1));
       commit((d) => ({ ...d, shopping: d.shopping.map((s) => (s.id === id ? { ...s, quantity: q } : s)) }));
+    },
+    setShoppingPrice: (id, price, store) => {
+      const p = price !== undefined && Number.isFinite(price) && price >= 0 ? Math.round(price) : undefined;
+      const st = store.trim().slice(0, 20) || undefined;
+      commit((d) => ({ ...d, shopping: d.shopping.map((s) => (s.id === id ? { ...s, price: p, store: st } : s)) }));
     },
     removeShopping: (id) => commit((d) => ({ ...d, shopping: d.shopping.filter((s) => s.id !== id) })),
     toggleBought: (id) => {

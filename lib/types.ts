@@ -42,6 +42,10 @@ export interface ShoppingItem {
   done: boolean;
   /** 個数（1以上） */
   quantity?: number;
+  /** 買った値段（円・任意） */
+  price?: number;
+  /** 買ったお店（任意） */
+  store?: string;
   boughtBy?: string;
   boughtAt?: string;
   movedToFridge?: boolean;

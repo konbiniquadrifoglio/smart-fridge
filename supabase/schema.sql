@@ -27,6 +27,8 @@ create table if not exists public.shopping_items (
   added_by         text not null,
   created_at       timestamptz not null default now(),
   quantity         integer not null default 1,
+  price            integer,
+  store            text,
   done             boolean not null default false,
   bought_by        text,
   bought_at        timestamptz,
@@ -91,3 +93,5 @@ alter table public.activity_logs add constraint activity_logs_type_check
 -- 既存のDBを更新する場合: 個数の列を追加
 alter table public.inventory_items add column if not exists quantity integer not null default 1;
 alter table public.shopping_items add column if not exists quantity integer not null default 1;
+alter table public.shopping_items add column if not exists price integer;
+alter table public.shopping_items add column if not exists store text;
