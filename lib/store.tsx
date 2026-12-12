@@ -55,6 +55,8 @@ interface Store {
   moveToFreezer: (id: string) => void;
   /** 個数のうちn個を別の保存場所へ分ける（元の食材は残りの個数になる） */
   splitInventory: (id: string, n: number, target: Storage) => void;
+  /** 買い足し: 在庫の数量を n 増やす */
+  addStock: (id: string, n: number) => void;
   addShopping: (name: string, quantity?: number, unit?: string) => "added" | "duplicate" | "invalid";
   setShoppingQuantity: (id: string, quantity: number, unit?: string) => void;
   setShoppingPrice: (id: string, price: number | undefined, store: string) => void;
@@ -283,6 +285,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const log = mkLog("used_up", item.name);
       commit((d) => withLog({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }, log));
       return item;
+    },
+    addStock: (id, n) => {
+      const item = dataRef.current.inventory.find((i) => i.id === id);
+      if (!item || n < 1) return;
+      const q = clampQty((item.quantity ?? 1) + n, item.unit);
+      commit((d) => ({ ...d, inventory: d.inventory.map((i) => (i.id === id ? { ...i, quantity: q, unit: unitOf(i.unit) } : i)) }));
     },
     splitInventory: (id, n, target) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);

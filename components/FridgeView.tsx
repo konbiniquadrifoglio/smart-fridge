@@ -5,7 +5,7 @@ import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import { STORAGES, type InventoryItem, type Storage } from "@/lib/types";
-import { fmtQty, qtyStep, showQty } from "@/lib/qty";
+import { fmtQty, qtyMax, qtyStep, showQty } from "@/lib/qty";
 import { Refrigerator } from "./Pict";
 import { FoodIcon } from "./FoodIcon";
 
@@ -21,7 +21,7 @@ const STORAGE_STYLE: Record<string, string> = {
 };
 
 export default function FridgeView({ onScan }: { onScan: () => void }) {
-  const { data, useUp, moveToFreezer, splitInventory, addShopping } = useStore();
+  const { data, useUp, moveToFreezer, splitInventory, addStock, addShopping } = useStore();
   const { toast, banner } = useUi();
   const [tab, setTab] = useState<(typeof TABS)[number]["storage"]>("冷蔵");
   const [q, setQ] = useState("");
@@ -114,7 +114,10 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((it) => (
-            <FoodCard key={it.id} it={it} onSplit={(n, to) => {
+            <FoodCard key={it.id} it={it} onAdd={(n) => {
+              addStock(it.id, n);
+              banner(`『${it.name}』を${isGName(it) ? `${n}g` : `${n}個`}買い足しました`);
+            }} onSplit={(n, to) => {
               splitInventory(it.id, n, to);
               banner(`『${it.name}』${isGName(it) ? `${n}g` : `${n}個`}を${LABEL[to]}に分けました`);
             }} onUseUp={(n) => handleUseUp(it, n)} onFreeze={() => {
@@ -131,12 +134,15 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
 const isGName = (it: InventoryItem) => it.unit === "g";
 const LABEL: Record<Storage, string> = { 冷蔵: "冷蔵庫", 冷凍: "冷凍庫", 常温: "常温" };
 
-function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUseUp: (n?: number) => void; onFreeze: () => void; onSplit: (n: number, to: Storage) => void }) {
+function FoodCard({ it, onUseUp, onFreeze, onSplit, onAdd }: { it: InventoryItem; onAdd: (n: number) => void; onUseUp: (n?: number) => void; onFreeze: () => void; onSplit: (n: number, to: Storage) => void }) {
   const [splitting, setSplitting] = useState(false);
   const [n, setN] = useState(1);
   const [using, setUsing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [a, setA] = useState(1);
   const [u, setU] = useState(1);
   const qty = it.quantity ?? 1;
+  const maxAdd = qtyMax(it.unit) - qty;
   const step = qtyStep(it.unit);
   const isG = it.unit === "g";
   const d = daysLeft(it.expiresOn);
@@ -190,10 +196,37 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUse
           </button>
         )}
       </div>
+      <div className="mt-2">
+        {!adding ? (
+          <button onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); }} disabled={maxAdd < 1} className="btn-outline h-11 w-full text-base">
+            <Plus className="h-5 w-5" /> 買い足す
+          </button>
+        ) : (
+          <div className="rounded-lg border border-gold/40 bg-white p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-base">買い足す量（今{isG ? `${qty}g` : `${qty}個`}）</span>
+              <div className="flex items-center gap-2">
+                <button onClick={() => setA(Math.max(step, a - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
+                <span className="min-w-9 text-center text-xl">{isG ? `${a}g` : a}</span>
+                <button onClick={() => setA(Math.min(maxAdd, a + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
+              </div>
+            </div>
+            <div className="mt-2 flex gap-2">
+              {(isG ? [100, 500] : [5, 10]).map((v) => (
+                <button key={v} onClick={() => setA(Math.min(maxAdd, a + v))} className="btn-outline h-10 flex-1 text-base">+{isG ? `${v}g` : v}</button>
+              ))}
+            </div>
+            <button onClick={() => { onAdd(a); setAdding(false); }} className="btn-primary mt-2 h-11 w-full text-base">
+              {isG ? `${a}g` : `${a}個`}買い足す（合計{isG ? `${qty + a}g` : `${qty + a}個`}）
+            </button>
+            <button onClick={() => setAdding(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
+          </div>
+        )}
+      </div>
       {qty > step && (
         <div className="mt-2">
           {!using ? (
-            <button onClick={() => { setU(step); setUsing(true); setSplitting(false); }} className="btn-outline h-11 w-full text-base">
+            <button onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); }} className="btn-outline h-11 w-full text-base">
               <Minus className="h-5 w-5" /> {isG ? "一部だけ使った" : "個数を指定して使った"}
             </button>
           ) : (
@@ -217,7 +250,7 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUse
       {qty > step && (
         <div className="mt-2">
           {!splitting ? (
-            <button onClick={() => { setN(step); setSplitting(true); setUsing(false); }} className="btn-outline h-11 w-full text-base">
+            <button onClick={() => { setN(step); setSplitting(true); setUsing(false); setAdding(false); }} className="btn-outline h-11 w-full text-base">
               <Split className="h-5 w-5" /> 一部を別の場所に分ける
             </button>
           ) : (
