@@ -186,21 +186,21 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit, onAdd }: { it: InventoryItem
           onClick={() => onUseUp()}
           className="btn-primary h-12 flex-1 text-lg"
         >
-          <Check className="h-5 w-5" /> 使い切った
+          <Check className="h-5 w-5" /> 消費
         </button>
         {it.storage !== "冷凍" && (
           <button
             onClick={onFreeze}
             className="btn h-12 flex-1 border-[1.5px] border-indigo-400 bg-white text-lg text-indigo-700 active:bg-indigo-50"
           >
-            <Snowflake className="h-5 w-5" /> 冷凍へ移動
+            <Snowflake className="h-5 w-5" /> 全量移動
           </button>
         )}
       </div>
       <div className="mt-2">
         {!adding ? (
           <button onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); }} disabled={maxAdd < 1} className="btn-outline h-11 w-full text-base">
-            <Plus className="h-5 w-5" /> 買い足す
+            <Plus className="h-5 w-5" /> 追加
           </button>
         ) : (
           <div className="rounded-lg border border-gold/40 bg-white p-3">
@@ -228,7 +228,7 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit, onAdd }: { it: InventoryItem
         <div className="mt-2">
           {!using ? (
             <button onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); }} className="btn-outline h-11 w-full text-base">
-              <Minus className="h-5 w-5" /> {isG ? "一部だけ使った" : "個数を指定して使った"}
+              <Minus className="h-5 w-5" /> 削減
             </button>
           ) : (
             <div className="rounded-lg border border-gold/40 bg-white p-3">
@@ -252,7 +252,7 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit, onAdd }: { it: InventoryItem
         <div className="mt-2">
           {!splitting ? (
             <button onClick={() => { setN(step); setSplitting(true); setUsing(false); setAdding(false); }} className="btn-outline h-11 w-full text-base">
-              <Split className="h-5 w-5" /> 一部を別の場所に分ける
+              <Split className="h-5 w-5" /> 一部移動
             </button>
           ) : (
             <div className="rounded-lg border border-gold/40 bg-white p-3">
