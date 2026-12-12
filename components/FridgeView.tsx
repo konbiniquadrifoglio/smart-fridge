@@ -28,13 +28,22 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
 
+  const byDate = (a: InventoryItem, b: InventoryItem) => a.expiresOn.localeCompare(b.expiresOn) || a.name.localeCompare(b.name);
+  // 期限が近いもの（3日以内・期限切れ含む）は、どの保存場所のものでも一番上にまとめる
+  // 「すべて」タブと検索中は、そのまま期限の近い順に並べる
+  const topNear = !query && tab !== "all";
+  const near = useMemo(
+    () => (topNear ? data.inventory.filter((i) => daysLeft(i.expiresOn) <= 3).sort(byDate) : []),
+    [data.inventory, topNear]
+  );
   const items = useMemo(
     () =>
       data.inventory
         // 検索中は、冷蔵庫・冷凍庫・常温のすべてから探す
         .filter((i) => (query ? i.name.toLowerCase().includes(query) : tab === "all" || i.storage === tab))
-        .sort((a, b) => a.expiresOn.localeCompare(b.expiresOn) || a.name.localeCompare(b.name)),
-    [data.inventory, tab, query]
+        .filter((i) => !(topNear && daysLeft(i.expiresOn) <= 3))
+        .sort(byDate),
+    [data.inventory, tab, query, topNear]
   );
   const urgent = data.inventory.filter((i) => daysLeft(i.expiresOn) <= 1).length;
 
@@ -50,6 +59,19 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
       },
     });
   };
+
+  const renderCard = (it: InventoryItem) => (
+    <FoodCard key={it.id} it={it} onAdd={(n) => {
+              addStock(it.id, n);
+              banner(`『${it.name}』を${isGName(it) ? `${n}g` : `${n}個`}買い足しました`);
+            }} onSplit={(n, to) => {
+              splitInventory(it.id, n, to);
+              banner(`『${it.name}』${isGName(it) ? `${n}g` : `${n}個`}を${LABEL[to]}に分けました`);
+            }} onUseUp={(n) => handleUseUp(it, n)} onMove={(to) => {
+              moveStorage(it.id, to);
+              banner(`『${it.name}』を${LABEL[to]}に移しました${to === "冷凍" ? "（期限＋20日）" : ""}`);
+            }} />
+  );
 
   return (
     <div>
@@ -106,27 +128,28 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
       )}
       {query && <p className="mb-3 mt-3 text-sm font-normal text-stone-500">「{q.trim()}」の検索結果（{items.length}件）</p>}
 
+      {near.length > 0 && (
+        <section className="mb-4">
+          <h2 className="sec-title mb-3 mt-1 flex items-center gap-2 text-base text-red-700">
+            <TriangleAlert className="h-5 w-5" /> 期限が近いもの（{near.length}）
+          </h2>
+          <ul className="flex flex-col gap-3">{near.map(renderCard)}</ul>
+        </section>
+      )}
+
       {items.length === 0 ? (
-        <div className="mt-12 text-center text-stone-500">
-          <Refrigerator className="mx-auto h-16 w-16 text-stone-300" strokeWidth={1.4} />
-          <p className="mt-4 text-xl">{query ? "見つかりませんでした" : "ここには何も入っていません"}</p>
-          {!query && <p className="mt-1 text-base">下の「撮影」で登録できます</p>}
-        </div>
+        near.length > 0 ? null : (
+          <div className="mt-12 text-center text-stone-500">
+            <Refrigerator className="mx-auto h-16 w-16 text-stone-300" strokeWidth={1.4} />
+            <p className="mt-4 text-xl">{query ? "見つかりませんでした" : "ここには何も入っていません"}</p>
+            {!query && <p className="mt-1 text-base">下の「撮影」で登録できます</p>}
+          </div>
+        )
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((it) => (
-            <FoodCard key={it.id} it={it} onAdd={(n) => {
-              addStock(it.id, n);
-              banner(`『${it.name}』を${isGName(it) ? `${n}g` : `${n}個`}買い足しました`);
-            }} onSplit={(n, to) => {
-              splitInventory(it.id, n, to);
-              banner(`『${it.name}』${isGName(it) ? `${n}g` : `${n}個`}を${LABEL[to]}に分けました`);
-            }} onUseUp={(n) => handleUseUp(it, n)} onMove={(to) => {
-              moveStorage(it.id, to);
-              banner(`『${it.name}』を${LABEL[to]}に移しました${to === "冷凍" ? "（期限＋20日）" : ""}`);
-            }} />
-          ))}
-        </ul>
+        <>
+          {near.length > 0 && <h2 className="sec-title mb-3 mt-1 text-base">その他</h2>}
+          <ul className="flex flex-col gap-3">{items.map(renderCard)}</ul>
+        </>
       )}
     </div>
   );
