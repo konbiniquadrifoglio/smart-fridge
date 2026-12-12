@@ -63,7 +63,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
     let found: Omit<DraftFood, "key">[] = [];
     if (r.ok && r.items.length > 0) {
       found = r.items.map((x) =>
-        x.expiryDate ? { ...x, daysUntilExpiry: Math.min(365, Math.max(0, daysLeft(x.expiryDate))) } : x
+        x.expiryDate ? { ...x, daysUntilExpiry: Math.min(3650, Math.max(0, daysLeft(x.expiryDate))) } : x
       );
       const missing = mode === "pair" && images.length >= 2 && !found[0].expiryDate;
       if (missing) setNotice("賞味期限が読み取れませんでした。日数を下のボタンで合わせてください。");
@@ -314,7 +314,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                         )}
                       </div>
                       <button
-                        onClick={() => patch(d.key, { daysUntilExpiry: Math.min(365, d.daysUntilExpiry + 1), expiryDate: undefined })}
+                        onClick={() => patch(d.key, { daysUntilExpiry: Math.min(3650, d.daysUntilExpiry + 1), expiryDate: undefined })}
                         className="btn-outline h-14 w-24 text-lg"
                       >
                         <Plus className="h-5 w-5" /> 1日
@@ -327,7 +327,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                         value={addDaysFromToday(d.daysUntilExpiry)}
                         onChange={(e) => {
                           const v = e.target.value;
-                          if (v) patch(d.key, { daysUntilExpiry: Math.min(365, Math.max(0, daysLeft(v))), expiryDate: v });
+                          if (v) patch(d.key, { daysUntilExpiry: Math.min(3650, Math.max(0, daysLeft(v))), expiryDate: v });
                         }}
                         className="field mt-1 h-12 w-full px-3 text-lg"
                       />
