@@ -61,7 +61,7 @@ export default function AppShell() {
   return (
     <div className="mx-auto min-h-dvh max-w-md">
       <header className="sticky top-0 z-30 flex items-center justify-between bg-gradient-to-br from-[#2a5247] via-leaf-600 to-leaf-700 px-4 pb-4 pt-safe shadow-[0_1px_0_#B8934A,0_6px_18px_-10px_rgba(22,44,39,.6)]">
-        <h1 className="min-w-0 shrink-0 whitespace-nowrap pt-4 text-[21px] tracking-wide text-white">{tab === "fridge" ? "冷蔵庫の中身" : "買い物リスト"}</h1>
+        <h1 className="min-w-0 shrink-0 whitespace-nowrap pt-4 text-[21px] tracking-wide text-white">{tab === "fridge" ? "冷蔵庫" : "買い物リスト"}</h1>
         <div className="flex min-w-0 items-center gap-2 pt-4">
           <button
             onClick={() => {
