@@ -50,7 +50,8 @@ interface Store {
   removeMember: (id: string) => void;
   memberById: (id: string) => Member | undefined;
   addInventory: (drafts: DraftFood[], fromShoppingId?: string) => void;
-  useUp: (id: string) => InventoryItem | undefined;
+  /** n を指定すると、その分だけ減らす（全量以上なら使い切り）。使った分のアイテムを返す */
+  useUp: (id: string, n?: number) => InventoryItem | undefined;
   moveToFreezer: (id: string) => void;
   /** 個数のうちn個を別の保存場所へ分ける（元の食材は残りの個数になる） */
   splitInventory: (id: string, n: number, target: Storage) => void;
@@ -270,9 +271,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         )
       );
     },
-    useUp: (id) => {
+    useUp: (id, n) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);
       if (!item) return undefined;
+      const total = item.quantity ?? 1;
+      if (n !== undefined && n >= 1 && n < total) {
+        const log = mkLog("used_up", `${item.name}（${item.unit === "g" ? `${n}g` : `${n}個`}）`);
+        commit((d) => withLog({ ...d, inventory: d.inventory.map((i) => (i.id === id ? { ...i, quantity: total - n } : i)) }, log));
+        return { ...item, quantity: n };
+      }
       const log = mkLog("used_up", item.name);
       commit((d) => withLog({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }, log));
       return item;

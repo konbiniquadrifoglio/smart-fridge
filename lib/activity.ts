@@ -10,7 +10,7 @@ export function logMessage(l: ActivityLog): string {
     case "bought":
       return `${who} が『${l.item}』を買いました（${formatHM(l.at)}）`;
     case "used_up":
-      return `${who} が『${l.item}』を使い切りました`;
+      return /（[\d,]+(個|g)）$/.test(l.item) ? `${who} が『${l.item}』を使いました` : `${who} が『${l.item}』を使い切りました`;
     case "frozen":
       return `${who} が『${l.item}』を冷凍に移しました`;
     default:

@@ -37,14 +37,14 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
   );
   const urgent = data.inventory.filter((i) => daysLeft(i.expiresOn) <= 1).length;
 
-  const handleUseUp = (it: InventoryItem) => {
-    const removed = useUp(it.id);
+  const handleUseUp = (it: InventoryItem, n?: number) => {
+    const removed = useUp(it.id, n);
     if (!removed) return;
     toast({
       message: "買い物リストにも追加しますか？",
       actionLabel: "追加する",
       onAction: () => {
-        const r = addShopping(removed.name);
+        const r = addShopping(removed.name, removed.quantity ?? 1, removed.unit);
         banner(r === "duplicate" ? `『${removed.name}』はすでにリストにあります` : `『${removed.name}』を買い物リストに追加しました`);
       },
     });
@@ -131,9 +131,11 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
 const isGName = (it: InventoryItem) => it.unit === "g";
 const LABEL: Record<Storage, string> = { 冷蔵: "冷蔵庫", 冷凍: "冷凍庫", 常温: "常温" };
 
-function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUseUp: () => void; onFreeze: () => void; onSplit: (n: number, to: Storage) => void }) {
+function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUseUp: (n?: number) => void; onFreeze: () => void; onSplit: (n: number, to: Storage) => void }) {
   const [splitting, setSplitting] = useState(false);
   const [n, setN] = useState(1);
+  const [using, setUsing] = useState(false);
+  const [u, setU] = useState(1);
   const qty = it.quantity ?? 1;
   const step = qtyStep(it.unit);
   const isG = it.unit === "g";
@@ -174,7 +176,7 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUse
       <p className="mt-3 rounded-md bg-black/[.04] px-3 py-2 text-base text-stone-800"><CalendarDays className="mr-1 inline h-5 w-5 align-text-bottom text-stone-500" />賞味期限　{formatYMD(it.expiresOn)}</p>
       <div className="mt-3 flex gap-2">
         <button
-          onClick={onUseUp}
+          onClick={() => onUseUp()}
           className="btn-primary h-12 flex-1 text-lg"
         >
           <Check className="h-5 w-5" /> 使い切った
@@ -190,8 +192,32 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUse
       </div>
       {qty > step && (
         <div className="mt-2">
+          {!using ? (
+            <button onClick={() => { setU(step); setUsing(true); setSplitting(false); }} className="btn-outline h-11 w-full text-base">
+              <Minus className="h-5 w-5" /> {isG ? "一部だけ使った" : "個数を指定して使った"}
+            </button>
+          ) : (
+            <div className="rounded-lg border border-gold/40 bg-white p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-base">使った量（全{isG ? `${qty}g` : `${qty}個`}）</span>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setU(Math.max(step, u - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
+                  <span className="min-w-7 text-center text-xl">{isG ? `${u}g` : u}</span>
+                  <button onClick={() => setU(Math.min(qty - step, u + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
+                </div>
+              </div>
+              <button onClick={() => { onUseUp(u); setUsing(false); }} className="btn-primary mt-2 h-11 w-full text-base">
+                {isG ? `${u}g` : `${u}個`}使った（残り{isG ? `${qty - u}g` : `${qty - u}個`}）
+              </button>
+              <button onClick={() => setUsing(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
+            </div>
+          )}
+        </div>
+      )}
+      {qty > step && (
+        <div className="mt-2">
           {!splitting ? (
-            <button onClick={() => { setN(step); setSplitting(true); }} className="btn-outline h-11 w-full text-base">
+            <button onClick={() => { setN(step); setSplitting(true); setUsing(false); }} className="btn-outline h-11 w-full text-base">
               <Split className="h-5 w-5" /> 一部を別の場所に分ける
             </button>
           ) : (
