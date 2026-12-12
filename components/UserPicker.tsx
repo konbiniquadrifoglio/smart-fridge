@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
-import { Check, Pencil, Plus, Settings, X } from "lucide-react";
+import { Check, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import ConfigSheet from "./ConfigSheet";
 import { Avatar, nextAvatar } from "./Pict";
 
 
 export default function UserPicker({ firstTime }: { firstTime: boolean }) {
-  const { data, currentUser, selectUser, closePicker, addMember, updateMember } = useStore();
+  const { data, currentUser, selectUser, closePicker, addMember, updateMember, removeMember } = useStore();
   const [editing, setEditing] = useState(false);
   const [cfgOpen, setCfgOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -25,7 +25,7 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
           )}
         </div>
         <p className="mt-2 text-base text-stone-600">
-          {editing ? "アイコンをタップで変更、名前を書き換えられます。" : "ログインは要りません。この端末が覚えておきます。"}
+          {editing ? "アイコンをタップで変更、名前を書き換えられます。ゴミ箱で削除できます。" : "ログインは要りません。この端末が覚えておきます。"}
         </p>
 
         <div className="mt-6 flex flex-col gap-4">
@@ -45,6 +45,17 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
                   maxLength={10}
                   className="h-14 min-w-0 flex-1 rounded-xl border-2 border-stone-300 px-3 text-xl  outline-none focus:border-leaf-500"
                 />
+                {data.members.length > 1 && (
+                  <button
+                    onClick={() => {
+                      if (confirm(`「${m.name}」を削除しますか？\n（この人が登録した食材や買い物は消えません）`)) removeMember(m.id);
+                    }}
+                    className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600 active:bg-red-100"
+                    aria-label={`${m.name}を削除`}
+                  >
+                    <Trash2 className="h-6 w-6" />
+                  </button>
+                )}
               </div>
             ) : (
               <button

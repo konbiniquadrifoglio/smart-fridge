@@ -76,6 +76,7 @@ export async function pushDiff(prev: AppData, next: AppData) {
 
   const m = diff(prev.members, next.members);
   if (m.upserts.length) jobs.push(c.from("members").upsert(m.upserts));
+  if (m.deletes.length) jobs.push(c.from("members").delete().in("id", m.deletes));
 
   const i = diff(prev.inventory, next.inventory);
   if (i.upserts.length) jobs.push(c.from("inventory_items").upsert(i.upserts.map(fromInv)));
