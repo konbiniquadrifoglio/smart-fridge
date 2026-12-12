@@ -1,6 +1,6 @@
 // みんなの冷蔵庫 Service Worker: アプリ本体をキャッシュして、通信が悪くても起動できるようにする。
 // データ(Supabase)・/api・Gemini など別オリジンは対象外（常にネットワーク）。
-const CACHE = "fridge-v5";
+const CACHE = "fridge-v6";
 const ROOT = self.registration.scope; // サブパス(/smart-fridge/)でも動くようスコープ基準
 
 self.addEventListener("install", (e) => {

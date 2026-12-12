@@ -1,13 +1,17 @@
 "use client";
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, Snowflake, TriangleAlert, Users } from "lucide-react";
+import { CalendarDays, Check, Search, Snowflake, TriangleAlert, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import type { InventoryItem } from "@/lib/types";
 import { CategoryIcon, Refrigerator } from "./Pict";
 
-const TABS = ["すべて", "冷蔵", "冷凍", "常温"] as const;
+const TABS = [
+  { label: "冷蔵庫", storage: "冷蔵" },
+  { label: "冷凍庫", storage: "冷凍" },
+  { label: "常温", storage: "常温" },
+] as const;
 const STORAGE_STYLE: Record<string, string> = {
   冷蔵: "bg-sky-100 text-sky-800",
   冷凍: "bg-indigo-100 text-indigo-800",
@@ -15,16 +19,19 @@ const STORAGE_STYLE: Record<string, string> = {
 };
 
 export default function FridgeView({ onScan }: { onScan: () => void }) {
-  const { data, useUp, moveToFreezer, addShopping, remote, openPicker } = useStore();
+  const { data, useUp, moveToFreezer, addShopping } = useStore();
   const { toast, banner } = useUi();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("すべて");
+  const [tab, setTab] = useState<(typeof TABS)[number]["storage"]>("冷蔵");
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
 
   const items = useMemo(
     () =>
       data.inventory
-        .filter((i) => tab === "すべて" || i.storage === tab)
+        // 検索中は、冷蔵庫・冷凍庫・常温のすべてから探す
+        .filter((i) => (query ? i.name.toLowerCase().includes(query) : i.storage === tab))
         .sort((a, b) => a.expiresOn.localeCompare(b.expiresOn) || a.name.localeCompare(b.name)),
-    [data.inventory, tab]
+    [data.inventory, tab, query]
   );
   const urgent = data.inventory.filter((i) => daysLeft(i.expiresOn) <= 1).length;
 
@@ -66,30 +73,41 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
         </div>
       </section>
 
-      {!remote && process.env.SF_TARGET !== "artifact" && (
-        <button onClick={openPicker} className="surface mt-4 flex w-full items-center gap-3 p-3 text-left active:bg-leaf-50">
-          <Users className="h-7 w-7 text-leaf-600" />
-          <span className="flex-1 text-sm font-normal leading-snug text-stone-600">
-            いまはこの端末だけで使っています。家族と共有するには「使う人」→「共有・AIの設定」へ
-          </span>
-        </button>
-      )}
-
-      <div className="mt-4 pb-3">
-        <div role="tablist" className="seg grid-cols-4">
-          {TABS.map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="seg-btn">
-              {t}
-            </button>
-          ))}
-        </div>
+      <div className="relative mt-4">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          type="search"
+          enterKeyHint="search"
+          placeholder="食材を探す"
+          className="field h-14 w-full pl-12 pr-12 text-lg"
+        />
+        {q && (
+          <button onClick={() => setQ("")} aria-label="検索をクリア" className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-stone-400 active:bg-stone-100">
+            <X className="h-5 w-5" />
+          </button>
+        )}
       </div>
+
+      {!query && (
+        <div className="mt-3 pb-3">
+          <div role="tablist" className="seg grid-cols-3">
+            {TABS.map((t) => (
+              <button key={t.storage} role="tab" aria-selected={tab === t.storage} onClick={() => setTab(t.storage)} className="seg-btn">
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {query && <p className="mb-3 mt-3 text-sm font-normal text-stone-500">「{q.trim()}」の検索結果（{items.length}件）</p>}
 
       {items.length === 0 ? (
         <div className="mt-12 text-center text-stone-500">
           <Refrigerator className="mx-auto h-16 w-16 text-stone-300" strokeWidth={1.4} />
-          <p className="mt-4 text-xl">ここには何も入っていません</p>
-          <p className="mt-1 text-base">下の「食材を撮る」で登録できます</p>
+          <p className="mt-4 text-xl">{query ? "見つかりませんでした" : "ここには何も入っていません"}</p>
+          {!query && <p className="mt-1 text-base">下の「食材を撮る」で登録できます</p>}
         </div>
       ) : (
         <ul className="flex flex-col gap-3">

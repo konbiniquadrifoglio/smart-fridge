@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Check, ChevronDown, Minus, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ChevronDown, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { Avatar, Refrigerator } from "./Pict";
@@ -8,7 +8,16 @@ import ScanModal from "./ScanModal";
 import { guessFood } from "@/lib/guess";
 import { formatHM, isToday } from "@/lib/dates";
 
-const QUICK = ["牛乳", "卵", "食パン", "もやし", "豆腐", "納豆", "ヨーグルト", "玉ねぎ"];
+const DEFAULT_QUICK = ["牛乳", "卵", "食パン", "もやし", "豆腐", "納豆", "ヨーグルト", "玉ねぎ"];
+const QUICK_KEY = "sf:quick";
+const loadQuick = (): string[] => {
+  try {
+    const raw = localStorage.getItem(QUICK_KEY);
+    const a = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(a) && a.every((x) => typeof x === "string")) return a;
+  } catch {}
+  return DEFAULT_QUICK;
+};
 
 function Stepper({ value, onChange, label, small }: { value: number; onChange: (v: number) => void; label: string; small?: boolean }) {
   const b = small ? "h-9 w-9" : "h-11 w-11";
@@ -30,6 +39,16 @@ export default function ShoppingView() {
   const { banner, toast } = useUi();
   const [text, setText] = useState("");
   const [qty, setQty] = useState(1);
+  const [quick, setQuick] = useState<string[]>(DEFAULT_QUICK);
+  const [editQuick, setEditQuick] = useState(false);
+  const [newQuick, setNewQuick] = useState("");
+  useEffect(() => setQuick(loadQuick()), []);
+  const saveQuick = (a: string[]) => {
+    setQuick(a);
+    try {
+      localStorage.setItem(QUICK_KEY, JSON.stringify(a));
+    } catch {}
+  };
   const [openBought, setOpenBought] = useState(true);
   const [moving, setMoving] = useState<{ id: string; name: string; quantity: number } | null>(null);
 
@@ -80,18 +99,50 @@ export default function ShoppingView() {
         <Stepper value={qty} onChange={setQty} label="追加する個数" />
       </div>
 
-      <p className="mb-2 mt-4 text-sm font-normal text-stone-500">よく買うもの（タップで追加）</p>
-      <div className="flex flex-wrap gap-2">
-        {QUICK.map((q) => (
-          <button
-            key={q}
-            onClick={() => add(q)}
-            className="h-11 rounded-full border border-gold/50 bg-white px-4 text-base text-leaf-600 active:bg-gold/10"
-          >
-            ＋ {q}
-          </button>
-        ))}
+      <div className="mb-2 mt-4 flex items-center justify-between">
+        <p className="text-sm font-normal text-stone-500">{editQuick ? "よく買うものを編集" : "よく買うもの（タップで追加）"}</p>
+        <button onClick={() => setEditQuick(!editQuick)} className="flex h-9 items-center gap-1 rounded-full px-3 text-sm text-leaf-600 active:bg-leaf-50">
+          {editQuick ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+          {editQuick ? "完了" : "編集"}
+        </button>
       </div>
+      <div className="flex flex-wrap gap-2">
+        {quick.map((q) =>
+          editQuick ? (
+            <span key={q} className="flex h-11 items-center gap-1 rounded-full border border-gold/50 bg-white pl-4 pr-1 text-base text-leaf-600">
+              {q}
+              <button onClick={() => saveQuick(quick.filter((x) => x !== q))} aria-label={`${q}を外す`} className="grid h-9 w-9 place-items-center rounded-full text-stone-400 active:bg-stone-100">
+                <X className="h-4 w-4" />
+              </button>
+            </span>
+          ) : (
+            <button
+              key={q}
+              onClick={() => add(q)}
+              className="h-11 rounded-full border border-gold/50 bg-white px-4 text-base text-leaf-600 active:bg-gold/10"
+            >
+              ＋ {q}
+            </button>
+          )
+        )}
+        {quick.length === 0 && !editQuick && <p className="text-sm font-normal text-stone-500">「編集」から、よく買うものを登録できます</p>}
+      </div>
+      {editQuick && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = newQuick.trim();
+            if (n && !quick.includes(n)) saveQuick([...quick, n]);
+            setNewQuick("");
+          }}
+          className="mt-3 flex gap-2"
+        >
+          <input value={newQuick} onChange={(e) => setNewQuick(e.target.value)} placeholder="追加するもの（例：バター）" maxLength={20} className="field h-12 min-w-0 flex-1 px-4 text-base" />
+          <button type="submit" disabled={!newQuick.trim()} className="btn-primary h-12 shrink-0 px-5 text-base">
+            <Plus className="h-4 w-4" /> 登録
+          </button>
+        </form>
+      )}
 
       <h2 className="sec-title mb-3 mt-7">買うもの（{todo.length}）</h2>
       {todo.length === 0 ? (
@@ -105,7 +156,7 @@ export default function ShoppingView() {
                 <button
                   onClick={() => buy(s.id)}
                   aria-label={`${s.name}を買った`}
-                  className="h-12 w-12 shrink-0 rounded-full border-[3px] border-leaf-600 bg-white active:bg-leaf-100"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] border-2 border-leaf-600 bg-white shadow-[inset_0_0_0_3px_#fff,inset_0_0_0_4px_rgba(184,147,74,.55)] active:bg-leaf-100"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-xl">{s.name}</p>
@@ -143,7 +194,7 @@ export default function ShoppingView() {
                       <button
                         onClick={() => toggleBought(s.id)}
                         aria-label="買ったを取り消す"
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-leaf-600 text-xl text-white"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-leaf-600 text-gold-light shadow-[inset_0_0_0_1.5px_rgba(227,201,138,.7)]"
                       >
                         <Check className="h-5 w-5" strokeWidth={3} />
                       </button>
