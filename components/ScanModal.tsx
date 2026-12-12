@@ -10,6 +10,8 @@ import { uid } from "@/lib/id";
 import type { AnalyzeMode } from "@/lib/prompt";
 import { CATEGORIES, STORAGES, type DraftFood } from "@/lib/types";
 import { CategoryIcon, Refrigerator } from "./Pict";
+import QtyEditor from "./QtyEditor";
+import { guessUnit, defaultQty, qtyStep, unitOf } from "@/lib/qty";
 
 type Step = "pick" | "pair" | "analyzing" | "confirm";
 
@@ -270,7 +272,8 @@ export default function ScanModal({
                           // 手入力の名前から、保存場所・日数を自動推定（未編集の項目のみ）
                           if (d.name.trim() && d.daysUntilExpiry === 7 && d.storage === "冷蔵" && d.category === "調味料・その他") {
                             const g = guessFood(d.name);
-                            patch(d.key, { category: g.category, storage: g.storage, daysUntilExpiry: g.days });
+                            const gu = guessUnit(d.name);
+                            patch(d.key, { category: g.category, storage: g.storage, daysUntilExpiry: g.days, ...(gu === "g" && unitOf(d.unit) === "個" && (d.quantity ?? 1) === 1 ? { unit: gu, quantity: defaultQty(gu) } : {}) });
                           }
                         }}
                         placeholder="食材名"
@@ -285,42 +288,26 @@ export default function ScanModal({
                       </button>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2">
-                      <span className="text-base text-stone-700">個数</span>
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => patch(d.key, { quantity: Math.max(1, (d.quantity ?? 1) - 1) })}
-                          aria-label="個数を減らす"
-                          className="btn-outline h-11 w-11"
-                        >
-                          <Minus className="h-5 w-5" />
-                        </button>
-                        <span className="w-8 text-center text-xl">{d.quantity ?? 1}</span>
-                        <button
-                          onClick={() => patch(d.key, { quantity: Math.min(99, (d.quantity ?? 1) + 1) })}
-                          aria-label="個数を増やす"
-                          className="btn-outline h-11 w-11"
-                        >
-                          <Plus className="h-5 w-5" />
-                        </button>
-                      </div>
+                    <div className="mt-3">
+                      <QtyEditor quantity={d.quantity ?? 1} unit={d.unit} onChange={(q, u) => patch(d.key, { quantity: q, unit: u })} label="数量" />
                     </div>
 
-                    {(d.quantity ?? 1) >= 2 && (
+                    {(d.quantity ?? 1) > qtyStep(d.unit) && (
                       <button
                         onClick={() =>
                           setDrafts((ds) => {
                             const i = ds.findIndex((x) => x.key === d.key);
+                            const step = qtyStep(d.unit);
                             const other = d.storage === "冷蔵" ? "常温" : "冷蔵";
-                            const copy: DraftFood = { ...d, key: uid(), quantity: 1, storage: other };
-                            const next = ds.map((x) => (x.key === d.key ? { ...x, quantity: (x.quantity ?? 1) - 1 } : x));
+                            const copy: DraftFood = { ...d, key: uid(), quantity: step, storage: other };
+                            const next = ds.map((x) => (x.key === d.key ? { ...x, quantity: (x.quantity ?? 1) - step } : x));
                             next.splice(i + 1, 0, copy);
                             return next;
                           })
                         }
                         className="btn-outline mt-3 h-11 w-full text-base"
                       >
-                        <Split className="h-5 w-5" /> 1個を別の場所に分ける
+                        <Split className="h-5 w-5" /> {unitOf(d.unit) === "g" ? "100gを" : "1個を"}別の場所に分ける
                       </button>
                     )}
 

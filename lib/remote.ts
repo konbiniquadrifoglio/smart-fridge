@@ -25,19 +25,19 @@ function sb() {
 // ---- 行 <-> アプリ型 の変換 ----
 const toInv = (r: any): InventoryItem => ({
   id: r.id, name: r.name, category: r.category, storage: r.storage === "野菜室" ? "常温" : r.storage,
-  expiresOn: r.expires_on, quantity: Math.max(1, Number(r.quantity) || 1), addedBy: r.added_by, createdAt: r.created_at,
+  expiresOn: r.expires_on, quantity: Math.max(1, Number(r.quantity) || 1), unit: r.unit === "g" ? "g" : "個", addedBy: r.added_by, createdAt: r.created_at,
 });
 const fromInv = (i: InventoryItem) => ({
   id: i.id, name: i.name, category: i.category, storage: i.storage === "常温" ? "野菜室" : i.storage,
-  expires_on: i.expiresOn, quantity: i.quantity ?? 1, added_by: i.addedBy, created_at: i.createdAt,
+  expires_on: i.expiresOn, quantity: i.quantity ?? 1, unit: i.unit === "g" ? "g" : "個", added_by: i.addedBy, created_at: i.createdAt,
 });
 const toShop = (r: any): ShoppingItem => ({
-  id: r.id, name: r.name, addedBy: r.added_by, createdAt: r.created_at, done: r.done, quantity: Math.max(1, Number(r.quantity) || 1),
+  id: r.id, name: r.name, addedBy: r.added_by, createdAt: r.created_at, done: r.done, quantity: Math.max(1, Number(r.quantity) || 1), unit: r.unit === "g" ? "g" : "個",
   price: r.price ?? undefined, store: r.store ?? undefined,
   boughtBy: r.bought_by ?? undefined, boughtAt: r.bought_at ?? undefined, movedToFridge: r.moved_to_fridge,
 });
 const fromShop = (s: ShoppingItem) => ({
-  id: s.id, name: s.name, added_by: s.addedBy, created_at: s.createdAt, done: s.done, quantity: s.quantity ?? 1,
+  id: s.id, name: s.name, added_by: s.addedBy, created_at: s.createdAt, done: s.done, quantity: s.quantity ?? 1, unit: s.unit === "g" ? "g" : "個",
   price: s.price ?? null, store: s.store ?? null,
   bought_by: s.boughtBy ?? null, bought_at: s.boughtAt ?? null, moved_to_fridge: !!s.movedToFridge,
 });
@@ -87,8 +87,8 @@ export async function pushDiff(prev: AppData, next: AppData) {
     jobs.push(
       (async () => {
         const r = await c.from("inventory_items").upsert(rows);
-        if (r.error && /quantity/i.test(r.error.message)) {
-          return c.from("inventory_items").upsert(rows.map(({ quantity: _q, ...rest }) => rest));
+        if (r.error && /quantity|unit/i.test(r.error.message)) {
+          return c.from("inventory_items").upsert(rows.map(({ quantity: _q, unit: _u, ...rest }) => rest));
         }
         return r;
       })()
@@ -102,9 +102,9 @@ export async function pushDiff(prev: AppData, next: AppData) {
     jobs.push(
       (async () => {
         const r = await c.from("shopping_items").upsert(rows);
-        if (r.error && /quantity|price|store/i.test(r.error.message)) {
+        if (r.error && /quantity|unit|price|store/i.test(r.error.message)) {
           // 新しい列がまだ無いDB（SQL未更新）でも動くよう、該当の列を外して再送する
-          return c.from("shopping_items").upsert(rows.map(({ quantity: _q, price: _p, store: _s, ...rest }) => rest));
+          return c.from("shopping_items").upsert(rows.map(({ quantity: _q, unit: _u, price: _p, store: _s, ...rest }) => rest));
         }
         return r;
       })()

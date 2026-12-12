@@ -6,6 +6,7 @@ import { uid } from "./id";
 import { emptyData, sampleData, DEFAULT_MEMBERS } from "./seed";
 import { fetchAll, isRemote, pushDiff, remoteReady, seedsOnEmpty, subscribe } from "./remote";
 import { fixData } from "./types";
+import { clampQty, fmtQty, showQty, unitOf } from "./qty";
 import type { ActivityLog, AppData, Storage, DraftFood, InventoryItem, Member, ShoppingItem } from "./types";
 
 /**
@@ -53,8 +54,8 @@ interface Store {
   moveToFreezer: (id: string) => void;
   /** 個数のうちn個を別の保存場所へ分ける（元の食材は残りの個数になる） */
   splitInventory: (id: string, n: number, target: Storage) => void;
-  addShopping: (name: string, quantity?: number) => "added" | "duplicate" | "invalid";
-  setShoppingQuantity: (id: string, quantity: number) => void;
+  addShopping: (name: string, quantity?: number, unit?: string) => "added" | "duplicate" | "invalid";
+  setShoppingQuantity: (id: string, quantity: number, unit?: string) => void;
   setShoppingPrice: (id: string, price: number | undefined, store: string) => void;
   removeShopping: (id: string) => void;
   toggleBought: (id: string) => ShoppingItem | undefined;
@@ -249,7 +250,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         category: x.category,
         storage: x.storage,
         expiresOn: addDaysFromToday(x.daysUntilExpiry),
-        quantity: Math.max(1, Math.round(x.quantity ?? 1)),
+        quantity: clampQty(x.quantity ?? 1, x.unit),
+        unit: unitOf(x.unit),
         addedBy: u.id,
         createdAt: now,
       }));
@@ -279,11 +281,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const item = dataRef.current.inventory.find((i) => i.id === id);
       const total = item?.quantity ?? 1;
       if (!item || target === item.storage || n < 1 || n >= total) return;
+      const unit = unitOf(item.unit);
       const moved: InventoryItem = {
         ...item,
         id: uid(),
         storage: target,
         quantity: n,
+        unit,
         expiresOn: target === "冷凍" ? addDays(item.expiresOn, 20) : item.expiresOn,
         createdAt: new Date().toISOString(),
       };
@@ -307,19 +311,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       );
     },
 
-    addShopping: (name, quantity = 1) => {
+    addShopping: (name, quantity = 1, unit) => {
       const u = me();
       const n = name.trim();
       if (!u || !n) return "invalid";
       if (dataRef.current.shopping.some((s) => !s.done && s.name === n)) return "duplicate";
-      const q = Math.min(99, Math.max(1, Math.round(quantity) || 1));
-      const item: ShoppingItem = { id: uid(), name: n, addedBy: u.id, createdAt: new Date().toISOString(), done: false, quantity: q };
-      const log = mkLog("shop_added", q > 1 ? `${n} ×${q}` : n);
+      const un = unitOf(unit);
+      const q = clampQty(quantity, un);
+      const item: ShoppingItem = { id: uid(), name: n, addedBy: u.id, createdAt: new Date().toISOString(), done: false, quantity: q, unit: un };
+      const log = mkLog("shop_added", showQty(q, un) ? `${n} ${fmtQty(q, un)}` : n);
       commit((d) => withLog({ ...d, shopping: [item, ...d.shopping] }, log));
       return "added";
     },
-    setShoppingQuantity: (id, quantity) => {
-      const q = Math.min(99, Math.max(1, Math.round(quantity) || 1));
+    setShoppingQuantity: (id, quantity, unit) => {
+      const q = clampQty(quantity, unit);
       commit((d) => ({ ...d, shopping: d.shopping.map((s) => (s.id === id ? { ...s, quantity: q } : s)) }));
     },
     setShoppingPrice: (id, price, store) => {

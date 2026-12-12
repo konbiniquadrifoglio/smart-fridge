@@ -30,6 +30,8 @@ export interface InventoryItem {
   expiresOn: string;
   /** 個数（1以上） */
   quantity?: number;
+  /** 数量の単位（"個" か "g"。省略は個） */
+  unit?: string;
   addedBy: string;
   createdAt: string;
 }
@@ -42,6 +44,7 @@ export interface ShoppingItem {
   done: boolean;
   /** 個数（1以上） */
   quantity?: number;
+  unit?: string;
   /** 買った値段（円・任意） */
   price?: number;
   /** 買ったお店（任意） */
@@ -80,6 +83,7 @@ export interface DraftFood {
   daysUntilExpiry: number;
   /** 個数（省略時は1） */
   quantity?: number;
+  unit?: string;
   /** ラベル写真から読み取った賞味期限（YYYY-MM-DD） */
   expiryDate?: string;
 }

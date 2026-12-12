@@ -6,6 +6,8 @@ import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { Avatar, Refrigerator } from "./Pict";
 import ScanModal from "./ScanModal";
+import QtyEditor from "./QtyEditor";
+import { clampQty, defaultQty, fmtQty, guessUnit, qtyStep, showQty, unitOf } from "@/lib/qty";
 import { guessFood } from "@/lib/guess";
 import { formatHM, isToday } from "@/lib/dates";
 
@@ -73,15 +75,16 @@ function PriceNote({ item, stores, onSave }: { item: ShoppingItem; stores: strin
   );
 }
 
-function Stepper({ value, onChange, label, small }: { value: number; onChange: (v: number) => void; label: string; small?: boolean }) {
+function Stepper({ value, unit, onChange, label, small }: { value: number; unit?: string; onChange: (v: number) => void; label: string; small?: boolean }) {
+  const step = qtyStep(unit);
   const b = small ? "h-9 w-9" : "h-11 w-11";
   return (
     <div className="flex shrink-0 items-center gap-1.5" aria-label={label}>
-      <button type="button" onClick={() => onChange(Math.max(1, value - 1))} aria-label="減らす" className={`btn-outline ${b} !px-0`}>
+      <button type="button" onClick={() => onChange(clampQty(value - step, unit))} aria-label="減らす" className={`btn-outline ${b} !px-0`}>
         <Minus className="h-4 w-4" />
       </button>
-      <span className={`text-center ${small ? "w-6 text-lg" : "w-8 text-xl"}`}>{value}</span>
-      <button type="button" onClick={() => onChange(Math.min(99, value + 1))} aria-label="増やす" className={`btn-outline ${b} !px-0`}>
+      <span className={`text-center ${unitOf(unit) === "g" ? "min-w-14" : small ? "w-6" : "w-8"} ${small ? "text-lg" : "text-xl"}`}>{unitOf(unit) === "g" ? `${value}g` : value}</span>
+      <button type="button" onClick={() => onChange(clampQty(value + step, unit))} aria-label="増やす" className={`btn-outline ${b} !px-0`}>
         <Plus className="h-4 w-4" />
       </button>
     </div>
@@ -93,6 +96,7 @@ export default function ShoppingView() {
   const { banner, toast } = useUi();
   const [text, setText] = useState("");
   const [qty, setQty] = useState(1);
+  const [unit, setUnit] = useState<string>("個");
   const [quick, setQuick] = useState<string[]>(DEFAULT_QUICK);
   const [editQuick, setEditQuick] = useState(false);
   const [newQuick, setNewQuick] = useState("");
@@ -104,7 +108,7 @@ export default function ShoppingView() {
     } catch {}
   };
   const [openBought, setOpenBought] = useState(true);
-  const [moving, setMoving] = useState<{ id: string; name: string; quantity: number } | null>(null);
+  const [moving, setMoving] = useState<{ id: string; name: string; quantity: number; unit?: string } | null>(null);
 
   // 前に使ったお店（新しい順）を、選ぶボタンとして出す
   const stores = Array.from(new Set(data.shopping.filter((s) => s.store).map((s) => s.store as string))).slice(0, 8);
@@ -112,11 +116,13 @@ export default function ShoppingView() {
   const bought = data.shopping.filter((s) => s.done && s.boughtAt && isToday(s.boughtAt));
 
   const add = (name: string) => {
-    const r = addShopping(name, name.trim() === text.trim() ? qty : 1);
+    const same = name.trim() === text.trim();
+    const r = addShopping(name, same ? qty : defaultQty(guessUnit(name)), same ? unit : guessUnit(name));
     if (r === "duplicate") toast({ message: `『${name.trim()}』はもうリストにあります` });
     if (r === "added") {
       setText("");
       setQty(1);
+      setUnit("個");
       toast({ message: `『${name.trim()}』を買い物リストに追加しました` }, 2000);
     }
   };
@@ -141,7 +147,15 @@ export default function ShoppingView() {
       >
         <input
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            const v = e.target.value;
+            setText(v);
+            // ひき肉などは自動でグラムに（まだ数量を触っていないとき）
+            if (unit === "個" && qty === 1 && guessUnit(v) === "g") {
+              setUnit("g");
+              setQty(defaultQty("g"));
+            }
+          }}
           placeholder="買うものを入力"
           enterKeyHint="done"
           className="field h-14 min-w-0 flex-1 px-4 text-lg"
@@ -150,9 +164,8 @@ export default function ShoppingView() {
           <Plus className="h-5 w-5" /> 追加
         </button>
       </form>
-      <div className="mt-2 flex items-center justify-end gap-3 text-stone-700">
-        <span className="text-base">個数</span>
-        <Stepper value={qty} onChange={setQty} label="追加する個数" />
+      <div className="mt-2">
+        <QtyEditor quantity={qty} unit={unit} onChange={(q, u) => { setQty(q); setUnit(u); }} label="数量" />
       </div>
 
       <div className="mb-2 mt-4 flex items-center justify-between">
@@ -218,7 +231,7 @@ export default function ShoppingView() {
                   <p className="break-words text-xl">{s.name}</p>
                   <p className="text-sm font-normal text-stone-500">{by ? `${by.name}が追加` : ""}</p>
                 </div>
-                <Stepper value={s.quantity ?? 1} onChange={(v) => setShoppingQuantity(s.id, v)} label={`${s.name}の個数`} small />
+                <Stepper value={s.quantity ?? 1} unit={s.unit} onChange={(v) => setShoppingQuantity(s.id, v, s.unit)} label={`${s.name}の個数`} small />
                 <button
                   onClick={() => removeShopping(s.id)}
                   aria-label={`${s.name}を削除`}
@@ -256,7 +269,7 @@ export default function ShoppingView() {
                         <Check className="h-5 w-5" strokeWidth={3} />
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-lg">{s.name}{(s.quantity ?? 1) > 1 && <span className="ml-2 text-base text-leaf-700">×{s.quantity}</span>}</p>
+                        <p className="break-words text-lg">{s.name}{showQty(s.quantity, s.unit) && <span className="ml-2 text-base text-leaf-700">{fmtQty(s.quantity, s.unit)}</span>}</p>
                         <p className="text-sm font-normal text-stone-600">
                           {by && <Avatar value={by.emoji} className="mr-1 inline h-4 w-4 align-text-bottom" />}{by?.name} ・ {formatHM(s.boughtAt!)}
                         </p>
@@ -265,7 +278,7 @@ export default function ShoppingView() {
                         <span className="shrink-0 text-sm text-leaf-600">冷蔵庫に入れました</span>
                       ) : (
                         <button
-                          onClick={() => setMoving({ id: s.id, name: s.name, quantity: s.quantity ?? 1 })}
+                          onClick={() => setMoving({ id: s.id, name: s.name, quantity: s.quantity ?? 1, unit: s.unit })}
                           className="btn-primary h-12 shrink-0 px-4 text-base"
                         >
                           <Refrigerator className="mr-1 inline h-5 w-5 align-text-bottom" />冷蔵庫へ
@@ -288,7 +301,7 @@ export default function ShoppingView() {
             onClose={() => setMoving(null)}
             initial={{
               shoppingId: moving.id,
-              draft: { name: moving.name, category: g.category, storage: g.storage, daysUntilExpiry: g.days, quantity: moving.quantity },
+              draft: { name: moving.name, category: g.category, storage: g.storage, daysUntilExpiry: g.days, quantity: moving.quantity, unit: moving.unit },
             }}
           />
         );

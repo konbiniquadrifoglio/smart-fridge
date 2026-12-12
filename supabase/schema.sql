@@ -16,6 +16,7 @@ create table if not exists public.inventory_items (
   storage     text not null check (storage in ('冷蔵','冷凍','野菜室')),
   expires_on  date not null,
   quantity    integer not null default 1,
+  unit        text not null default '個',
   added_by    text not null,
   created_at  timestamptz not null default now()
 );
@@ -27,6 +28,7 @@ create table if not exists public.shopping_items (
   added_by         text not null,
   created_at       timestamptz not null default now(),
   quantity         integer not null default 1,
+  unit             text not null default '個',
   price            integer,
   store            text,
   done             boolean not null default false,
@@ -95,3 +97,5 @@ alter table public.inventory_items add column if not exists quantity integer not
 alter table public.shopping_items add column if not exists quantity integer not null default 1;
 alter table public.shopping_items add column if not exists price integer;
 alter table public.shopping_items add column if not exists store text;
+alter table public.inventory_items add column if not exists unit text not null default '個';
+alter table public.shopping_items add column if not exists unit text not null default '個';
