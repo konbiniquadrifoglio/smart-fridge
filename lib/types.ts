@@ -28,6 +28,8 @@ export interface InventoryItem {
   storage: Storage;
   /** 賞味期限 YYYY-MM-DD（ローカル日付） */
   expiresOn: string;
+  /** 個数（1以上） */
+  quantity?: number;
   addedBy: string;
   createdAt: string;
 }
@@ -70,6 +72,8 @@ export interface DraftFood {
   category: Category;
   storage: Storage;
   daysUntilExpiry: number;
+  /** 個数（省略時は1） */
+  quantity?: number;
   /** ラベル写真から読み取った賞味期限（YYYY-MM-DD） */
   expiryDate?: string;
 }

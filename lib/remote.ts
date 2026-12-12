@@ -25,11 +25,11 @@ function sb() {
 // ---- 行 <-> アプリ型 の変換 ----
 const toInv = (r: any): InventoryItem => ({
   id: r.id, name: r.name, category: r.category, storage: r.storage === "野菜室" ? "常温" : r.storage,
-  expiresOn: r.expires_on, addedBy: r.added_by, createdAt: r.created_at,
+  expiresOn: r.expires_on, quantity: Math.max(1, Number(r.quantity) || 1), addedBy: r.added_by, createdAt: r.created_at,
 });
 const fromInv = (i: InventoryItem) => ({
   id: i.id, name: i.name, category: i.category, storage: i.storage === "常温" ? "野菜室" : i.storage,
-  expires_on: i.expiresOn, added_by: i.addedBy, created_at: i.createdAt,
+  expires_on: i.expiresOn, quantity: i.quantity ?? 1, added_by: i.addedBy, created_at: i.createdAt,
 });
 const toShop = (r: any): ShoppingItem => ({
   id: r.id, name: r.name, addedBy: r.added_by, createdAt: r.created_at, done: r.done,
@@ -79,7 +79,19 @@ export async function pushDiff(prev: AppData, next: AppData) {
   if (m.deletes.length) jobs.push(c.from("members").delete().in("id", m.deletes));
 
   const i = diff(prev.inventory, next.inventory);
-  if (i.upserts.length) jobs.push(c.from("inventory_items").upsert(i.upserts.map(fromInv)));
+  if (i.upserts.length) {
+    // quantity列がまだ無いDB（SQL未更新）でも動くよう、失敗したら個数なしで再送する
+    const rows = i.upserts.map(fromInv);
+    jobs.push(
+      (async () => {
+        const r = await c.from("inventory_items").upsert(rows);
+        if (r.error && /quantity/i.test(r.error.message)) {
+          return c.from("inventory_items").upsert(rows.map(({ quantity: _q, ...rest }) => rest));
+        }
+        return r;
+      })()
+    );
+  }
   if (i.deletes.length) jobs.push(c.from("inventory_items").delete().in("id", i.deletes));
 
   const s = diff(prev.shopping, next.shopping);

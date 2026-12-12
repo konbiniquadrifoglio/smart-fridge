@@ -41,12 +41,19 @@ const SAMPLE: Omit<DraftFood, "key">[] = [
 ];
 const blank = (): DraftFood => ({ key: uid(), name: "", category: "調味料・その他", storage: "冷蔵", daysUntilExpiry: 7 });
 
-export default function ScanModal({ onClose }: { onClose: () => void }) {
+export default function ScanModal({
+  onClose,
+  initial,
+}: {
+  onClose: () => void;
+  /** 買い物リストから「冷蔵庫へ」: 最初から編集画面を開く */
+  initial?: { draft: Omit<DraftFood, "key">; shoppingId: string };
+}) {
   const { addInventory } = useStore();
   const { banner } = useUi();
-  const [step, setStep] = useState<Step>("pick");
+  const [step, setStep] = useState<Step>(initial ? "confirm" : "pick");
   const [previews, setPreviews] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState<DraftFood[]>([]);
+  const [drafts, setDrafts] = useState<DraftFood[]>(() => (initial ? [{ ...initial.draft, key: uid() }] : []));
   const [notice, setNotice] = useState("");
   // 2枚モード: [商品名の写真, 賞味期限の写真]
   const [pair, setPair] = useState<(string | null)[]>([null, null]);
@@ -113,7 +120,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
 
   const commit = () => {
     const valid = drafts.filter((d) => d.name.trim());
-    addInventory(valid);
+    addInventory(valid, initial?.shoppingId);
     banner(`${valid.length}品を冷蔵庫に入れました`);
     onClose();
   };
@@ -128,7 +135,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[55] flex flex-col bg-cream">
       <div className="mx-auto flex h-full w-full max-w-md flex-col">
         <div className="flex shrink-0 items-center justify-between bg-gradient-to-br from-[#2a5247] via-leaf-600 to-leaf-700 px-4 pb-4 pt-safe shadow-[0_1px_0_#B8934A]">
-          <h2 className="pt-4 text-2xl font-semibold tracking-wide text-white">食材を登録</h2>
+          <h2 className="pt-4 text-2xl font-semibold tracking-wide text-white">{initial ? "冷蔵庫に入れる" : "食材を登録"}</h2>
           <button
             onClick={onClose}
             aria-label="閉じる"
@@ -276,6 +283,27 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
                       >
                         <X className="h-6 w-6" />
                       </button>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2">
+                      <span className="text-base text-stone-700">個数</span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => patch(d.key, { quantity: Math.max(1, (d.quantity ?? 1) - 1) })}
+                          aria-label="個数を減らす"
+                          className="btn-outline h-11 w-11"
+                        >
+                          <Minus className="h-5 w-5" />
+                        </button>
+                        <span className="w-8 text-center text-xl">{d.quantity ?? 1}</span>
+                        <button
+                          onClick={() => patch(d.key, { quantity: Math.min(99, (d.quantity ?? 1) + 1) })}
+                          aria-label="個数を増やす"
+                          className="btn-outline h-11 w-11"
+                        >
+                          <Plus className="h-5 w-5" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="seg mt-3 grid-cols-3">

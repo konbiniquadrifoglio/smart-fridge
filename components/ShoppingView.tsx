@@ -4,15 +4,18 @@ import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { Avatar, Refrigerator } from "./Pict";
+import ScanModal from "./ScanModal";
+import { guessFood } from "@/lib/guess";
 import { formatHM, isToday } from "@/lib/dates";
 
 const QUICK = ["牛乳", "卵", "食パン", "もやし", "豆腐", "納豆", "ヨーグルト", "玉ねぎ"];
 
 export default function ShoppingView() {
-  const { data, addShopping, removeShopping, toggleBought, moveBoughtToFridge, memberById } = useStore();
+  const { data, addShopping, removeShopping, toggleBought, memberById } = useStore();
   const { banner, toast } = useUi();
   const [text, setText] = useState("");
   const [openBought, setOpenBought] = useState(true);
+  const [moving, setMoving] = useState<{ id: string; name: string } | null>(null);
 
   const todo = data.shopping.filter((s) => !s.done);
   const bought = data.shopping.filter((s) => s.done && s.boughtAt && isToday(s.boughtAt));
@@ -132,10 +135,7 @@ export default function ShoppingView() {
                         <span className="shrink-0 text-sm text-leaf-600">冷蔵庫に入れました</span>
                       ) : (
                         <button
-                          onClick={() => {
-                            const inv = moveBoughtToFridge(s.id);
-                            if (inv) banner(`『${inv.name}』を${inv.storage}に入れました`);
-                          }}
+                          onClick={() => setMoving({ id: s.id, name: s.name })}
                           className="btn-primary h-12 shrink-0 px-4 text-base"
                         >
                           <Refrigerator className="mr-1 inline h-5 w-5 align-text-bottom" />冷蔵庫へ
@@ -149,6 +149,18 @@ export default function ShoppingView() {
           </div>
         )}
       </section>
+      {moving && (() => {
+        const g = guessFood(moving.name);
+        return (
+          <ScanModal
+            onClose={() => setMoving(null)}
+            initial={{
+              shoppingId: moving.id,
+              draft: { name: moving.name, category: g.category, storage: g.storage, daysUntilExpiry: g.days, quantity: 1 },
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

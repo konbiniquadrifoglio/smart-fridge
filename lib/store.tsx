@@ -48,7 +48,7 @@ interface Store {
   updateMember: (id: string, patch: Partial<Pick<Member, "name" | "emoji">>) => void;
   removeMember: (id: string) => void;
   memberById: (id: string) => Member | undefined;
-  addInventory: (drafts: DraftFood[]) => void;
+  addInventory: (drafts: DraftFood[], fromShoppingId?: string) => void;
   useUp: (id: string) => InventoryItem | undefined;
   moveToFreezer: (id: string) => void;
   addShopping: (name: string) => "added" | "duplicate" | "invalid";
@@ -235,7 +235,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     memberById: (id) => data.members.find((m) => m.id === id),
 
-    addInventory: (drafts) => {
+    addInventory: (drafts, fromShoppingId) => {
       const u = me();
       if (!u || drafts.length === 0) return;
       const now = new Date().toISOString();
@@ -245,12 +245,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         category: x.category,
         storage: x.storage,
         expiresOn: addDaysFromToday(x.daysUntilExpiry),
+        quantity: Math.max(1, Math.round(x.quantity ?? 1)),
         addedBy: u.id,
         createdAt: now,
       }));
       const label = items.length > 1 ? `${items[0].name} ほか${items.length - 1}品` : items[0].name;
       const log = mkLog("fridge_added", label);
-      commit((d) => withLog({ ...d, inventory: [...d.inventory, ...items] }, log));
+      commit((d) =>
+        withLog(
+          {
+            ...d,
+            inventory: [...d.inventory, ...items],
+            shopping: fromShoppingId
+              ? d.shopping.map((s) => (s.id === fromShoppingId ? { ...s, movedToFridge: true } : s))
+              : d.shopping,
+          },
+          log
+        )
+      );
     },
     useUp: (id) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);

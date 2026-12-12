@@ -119,7 +119,10 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
       <div className="flex items-start gap-3">
         <span className="text-leaf-600"><CategoryIcon category={it.category} className="h-10 w-10" /></span>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-xl leading-tight">{it.name}</p>
+          <p className="break-words text-xl leading-tight">
+            {it.name}
+            {(it.quantity ?? 1) > 1 && <span className="ml-2 rounded-full bg-leaf-600/10 px-2 py-0.5 text-base text-leaf-700">×{it.quantity}</span>}
+          </p>
           <span className={`mt-1 inline-block rounded-full px-3 py-0.5 text-sm ${STORAGE_STYLE[it.storage]}`}>
             {it.storage}
           </span>

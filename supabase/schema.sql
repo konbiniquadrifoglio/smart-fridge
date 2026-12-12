@@ -15,6 +15,7 @@ create table if not exists public.inventory_items (
   category    text not null check (category in ('肉・魚','野菜・果物','乳製品・卵','調味料・その他')),
   storage     text not null check (storage in ('冷蔵','冷凍','野菜室')),
   expires_on  date not null,
+  quantity    integer not null default 1,
   added_by    text not null,
   created_at  timestamptz not null default now()
 );
@@ -85,3 +86,6 @@ end $$;
 alter table public.activity_logs drop constraint if exists activity_logs_type_check;
 alter table public.activity_logs add constraint activity_logs_type_check
   check (type in ('shop_added','bought','fridge_added','used_up','frozen','fridge'));
+
+-- 既存のDBを更新する場合: 個数の列を追加
+alter table public.inventory_items add column if not exists quantity integer not null default 1;
