@@ -97,21 +97,21 @@ export default function AppShell() {
           <span className="mt-1 block break-all text-xs font-normal">{syncError}</span>
         </p>
       )}
-      <main className="px-4 pb-44">{tab === "fridge" ? <FridgeView onScan={() => setScanOpen(true)} /> : <ShoppingView />}</main>
+      <main className="px-4 pb-36">{tab === "fridge" ? <FridgeView onScan={() => setScanOpen(true)} /> : <ShoppingView />}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
-        <div className="mx-auto mb-2 grid max-w-md grid-cols-3 items-end rounded-[34px] border border-white/70 bg-white/85 px-1 py-1 shadow-[0_10px_30px_-8px_rgba(30,25,10,.28),0_0_0_.5px_rgba(184,147,74,.45)] backdrop-blur-xl">
-          <TabButton active={tab === "fridge"} onClick={() => setTab("fridge")} icon={<Refrigerator className="h-8 w-8" strokeWidth={1.7} />} label="冷蔵庫" />
+        <div className="mx-auto mb-1.5 grid max-w-md grid-cols-3 items-end rounded-[28px] border border-white/70 bg-white/85 px-1 py-0.5 shadow-[0_10px_30px_-8px_rgba(30,25,10,.28),0_0_0_.5px_rgba(184,147,74,.45)] backdrop-blur-xl">
+          <TabButton active={tab === "fridge"} onClick={() => setTab("fridge")} icon={<Refrigerator className="h-6 w-6" strokeWidth={1.7} />} label="冷蔵庫" />
           <div className="flex justify-center">
             <button
               onClick={() => setScanOpen(true)}
-              className="-mt-8 mb-1 flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full border-[3px] border-gold-light bg-leaf-600 text-white shadow-[0_6px_16px_rgba(31,61,54,.4)] active:bg-leaf-700"
+              className="-mt-5 mb-0.5 flex h-[64px] w-[64px] flex-col items-center justify-center rounded-full border-[3px] border-gold-light bg-leaf-600 text-white shadow-[0_6px_16px_rgba(31,61,54,.4)] active:bg-leaf-700"
             >
-              <Camera className="h-9 w-9" strokeWidth={1.7} />
-              <span className="mt-1 text-xs tracking-wide">撮影</span>
+              <Camera className="h-7 w-7" strokeWidth={1.7} />
+              <span className="text-[11px] leading-tight tracking-wide">撮影</span>
             </button>
           </div>
-          <TabButton active={tab === "shop"} onClick={() => setTab("shop")} icon={<ShoppingCart className="h-8 w-8" strokeWidth={1.7} />} label="買い物" badge={todoCount} />
+          <TabButton active={tab === "shop"} onClick={() => setTab("shop")} icon={<ShoppingCart className="h-6 w-6" strokeWidth={1.7} />} label="買い物" badge={todoCount} />
         </div>
       </nav>
 
@@ -127,17 +127,17 @@ function TabButton({ active, onClick, icon, label, badge }: { active: boolean; o
     <button
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative flex h-[72px] flex-col items-center justify-center gap-0.5 rounded-[28px] ${active ? "bg-leaf-600/10 text-leaf-600" : "text-stone-500"}`}
+      className={`relative flex h-[54px] flex-col items-center justify-center rounded-[24px] ${active ? "bg-leaf-600/10 text-leaf-600" : "text-stone-500"}`}
     >
-      <span className="relative text-3xl leading-none">
+      <span className="relative leading-none">
         {icon}
         {!!badge && (
-          <span className="absolute -right-4 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-sm text-white ring-2 ring-white">
+          <span className="absolute -right-3.5 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-xs text-white ring-2 ring-white">
             {badge}
           </span>
         )}
       </span>
-      <span className="text-base tracking-wide">{label}</span>
+      <span className="text-xs tracking-wide">{label}</span>
     </button>
   );
 }

@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         ))}
       </div>
       {/* 下部：アクション付きトースト */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-[70] mx-auto flex max-w-md flex-col gap-2 px-3">
+      <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] mx-auto flex max-w-md flex-col gap-2 px-3">
         {toasts.map((t) => (
           <div
             key={t.id}
