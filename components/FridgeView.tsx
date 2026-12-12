@@ -5,7 +5,7 @@ import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import { STORAGES, type InventoryItem, type Storage } from "@/lib/types";
-import { fmtQty, qtyMax, qtyStep, showQty } from "@/lib/qty";
+import { fmtQty, qtyMax, qtyStep } from "@/lib/qty";
 import { Refrigerator } from "./Pict";
 import { FoodIcon } from "./FoodIcon";
 
@@ -185,7 +185,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
         <div className="min-w-0 flex-1">
           <p className="break-words text-xl leading-tight">
             {it.name}
-            {showQty(it.quantity, it.unit) && <span className="ml-2 rounded-full bg-leaf-600/10 px-2 py-0.5 text-base text-leaf-700">{fmtQty(it.quantity, it.unit)}</span>}
+            <span className="ml-2 rounded-full bg-leaf-600/10 px-2 py-0.5 text-base text-leaf-700">{fmtQty(it.quantity ?? 1, it.unit)}</span>
           </p>
           <span className={`mt-1 inline-block rounded-full px-3 py-0.5 text-sm ${STORAGE_STYLE[it.storage]}`}>
             {it.storage}
