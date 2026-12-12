@@ -24,11 +24,11 @@ function sb() {
 
 // ---- 行 <-> アプリ型 の変換 ----
 const toInv = (r: any): InventoryItem => ({
-  id: r.id, name: r.name, category: r.category, storage: r.storage,
+  id: r.id, name: r.name, category: r.category, storage: r.storage === "野菜室" ? "常温" : r.storage,
   expiresOn: r.expires_on, addedBy: r.added_by, createdAt: r.created_at,
 });
 const fromInv = (i: InventoryItem) => ({
-  id: i.id, name: i.name, category: i.category, storage: i.storage,
+  id: i.id, name: i.name, category: i.category, storage: i.storage === "常温" ? "野菜室" : i.storage,
   expires_on: i.expiresOn, added_by: i.addedBy, created_at: i.createdAt,
 });
 const toShop = (r: any): ShoppingItem => ({

@@ -36,7 +36,7 @@ async function shrink(file: File): Promise<string> {
 
 const SAMPLE: Omit<DraftFood, "key">[] = [
   { name: "豚こま切れ肉", category: "肉・魚", storage: "冷蔵", daysUntilExpiry: 3 },
-  { name: "キャベツ", category: "野菜・果物", storage: "野菜室", daysUntilExpiry: 5 },
+  { name: "キャベツ", category: "野菜・果物", storage: "常温", daysUntilExpiry: 5 },
   { name: "牛乳", category: "乳製品・卵", storage: "冷蔵", daysUntilExpiry: 7 },
 ];
 const blank = (): DraftFood => ({ key: uid(), name: "", category: "調味料・その他", storage: "冷蔵", daysUntilExpiry: 7 });

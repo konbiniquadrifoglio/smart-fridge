@@ -7,11 +7,11 @@ import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import type { InventoryItem } from "@/lib/types";
 import { CategoryIcon, Refrigerator } from "./Pict";
 
-const TABS = ["すべて", "冷蔵", "冷凍", "野菜室"] as const;
+const TABS = ["すべて", "冷蔵", "冷凍", "常温"] as const;
 const STORAGE_STYLE: Record<string, string> = {
   冷蔵: "bg-sky-100 text-sky-800",
   冷凍: "bg-indigo-100 text-indigo-800",
-  野菜室: "bg-emerald-100 text-emerald-800",
+  常温: "bg-emerald-100 text-emerald-800",
 };
 
 export default function FridgeView({ onScan }: { onScan: () => void }) {

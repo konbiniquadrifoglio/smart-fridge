@@ -5,6 +5,7 @@ import { guessFood } from "./guess";
 import { uid } from "./id";
 import { emptyData, sampleData, DEFAULT_MEMBERS } from "./seed";
 import { fetchAll, isRemote, pushDiff, remoteReady, seedsOnEmpty, subscribe } from "./remote";
+import { fixData } from "./types";
 import type { ActivityLog, AppData, DraftFood, InventoryItem, Member, ShoppingItem } from "./types";
 
 /**
@@ -24,7 +25,7 @@ const saveCache = (d: AppData) => {
 const loadCache = (): AppData | null => {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as AppData) : null;
+    return raw ? fixData(JSON.parse(raw) as AppData) : null;
   } catch {
     return null;
   }
@@ -118,7 +119,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       let d: AppData;
       try {
         const raw = localStorage.getItem(DATA_KEY);
-        d = raw ? (JSON.parse(raw) as AppData) : sampleData();
+        d = raw ? fixData(JSON.parse(raw) as AppData) : sampleData();
       } catch {
         d = sampleData();
       }
@@ -182,7 +183,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if (remoteOn.current || e.key !== DATA_KEY || !e.newValue) return;
       try {
-        const next = JSON.parse(e.newValue) as AppData;
+        const next = fixData(JSON.parse(e.newValue) as AppData);
         const known = new Set(dataRef.current.logs.map((l) => l.id));
         next.logs.filter((l) => !known.has(l.id)).forEach((l) => remoteCb.current(l));
         dataRef.current = next;

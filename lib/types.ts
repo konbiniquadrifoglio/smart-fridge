@@ -1,4 +1,4 @@
-export const STORAGES = ["冷蔵", "冷凍", "野菜室"] as const;
+export const STORAGES = ["冷蔵", "冷凍", "常温"] as const;
 export type Storage = (typeof STORAGES)[number];
 
 export const CATEGORIES = ["肉・魚", "野菜・果物", "乳製品・卵", "調味料・その他"] as const;
@@ -10,6 +10,10 @@ export const CATEGORY_EMOJI: Record<Category, string> = {
   "乳製品・卵": "🥛",
   "調味料・その他": "🧂",
 };
+
+/** 以前「野菜室」だったデータは「常温」として扱う（DB側の値は互換のため野菜室のまま） */
+export const fixStorage = <T extends { storage: string }>(x: T): T => ((x.storage as string) === "野菜室" ? { ...x, storage: "常温" } : x);
+export const fixData = <D extends { inventory: { storage: string }[] }>(d: D): D => ({ ...d, inventory: d.inventory.map(fixStorage) });
 
 export interface Member {
   id: string;
