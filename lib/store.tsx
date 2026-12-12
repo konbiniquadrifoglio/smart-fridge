@@ -28,7 +28,6 @@ interface Store {
   selectUser: (id: string) => void;
   addMember: (name: string, emoji: string) => void;
   updateMember: (id: string, patch: Partial<Pick<Member, "name" | "emoji">>) => void;
-  clearSample: () => void;
   memberById: (id: string) => Member | undefined;
   addInventory: (drafts: DraftFood[]) => void;
   useUp: (id: string) => InventoryItem | undefined;
@@ -209,7 +208,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     updateMember: (id, patch) =>
       commit((d) => ({ ...d, members: d.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
-    clearSample: () => commit((d) => ({ ...d, inventory: [], shopping: [], logs: [] })),
     memberById: (id) => data.members.find((m) => m.id === id),
 
     addInventory: (drafts) => {

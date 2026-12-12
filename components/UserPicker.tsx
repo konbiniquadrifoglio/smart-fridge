@@ -7,7 +7,7 @@ const EMOJIS = ["🧑", "👩", "👨", "👧", "👦", "👵", "👴", "🧒", 
 const nextEmoji = (e: string) => EMOJIS[(EMOJIS.indexOf(e) + 1) % EMOJIS.length];
 
 export default function UserPicker({ firstTime }: { firstTime: boolean }) {
-  const { data, currentUser, selectUser, closePicker, addMember, updateMember, clearSample } = useStore();
+  const { data, currentUser, selectUser, closePicker, addMember, updateMember } = useStore();
   const [editing, setEditing] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("👧");
@@ -98,17 +98,6 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
           {editing ? <Check className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
           {editing ? "できた" : "名前を変える・家族を追加"}
         </button>
-
-        {!editing && (
-          <button
-            onClick={() => {
-              if (confirm("冷蔵庫・買い物リスト・履歴のサンプルデータをすべて消します。よろしいですか？")) clearSample();
-            }}
-            className="mt-6 w-full text-center text-sm text-stone-500 underline"
-          >
-            サンプルデータを全部消す
-          </button>
-        )}
       </div>
     </div>
   );
