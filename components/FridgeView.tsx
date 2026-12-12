@@ -182,13 +182,77 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
         </div>
       </div>
       <p className="mt-3 rounded-md bg-black/[.04] px-3 py-2 text-base text-stone-800"><CalendarDays className="mr-1 inline h-5 w-5 align-text-bottom text-stone-500" />賞味期限　{formatYMD(it.expiresOn)}</p>
-      <div className="mt-3 flex gap-2">
+      <button onClick={() => onUseUp()} className="btn-primary mt-3 h-12 w-full text-lg">
+        <Check className="h-5 w-5" /> 消費
+      </button>
+
+      {/* 追加 */}
+      {!adding ? (
         <button
-          onClick={() => onUseUp()}
-          className="btn-primary h-12 flex-1 text-lg"
+          onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); setMoving(false); }}
+          disabled={maxAdd < 1}
+          className="btn-primary mt-2 h-12 w-full text-lg"
         >
-          <Check className="h-5 w-5" /> 消費
+          <Plus className="h-5 w-5" /> 追加
         </button>
+      ) : (
+        <div className="mt-2 rounded-lg border border-gold/40 bg-white p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-base">買い足す量（今{isG ? `${qty}g` : `${qty}個`}）</span>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setA(Math.max(step, a - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
+              <span className="min-w-9 text-center text-xl">{isG ? `${a}g` : a}</span>
+              <button onClick={() => setA(Math.min(maxAdd, a + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
+            </div>
+          </div>
+          <div className="mt-2 flex gap-2">
+            {(isG ? [100, 500] : [5, 10]).map((v) => (
+              <button key={v} onClick={() => setA(Math.min(maxAdd, a + v))} className="btn-outline h-10 flex-1 text-base">+{isG ? `${v}g` : v}</button>
+            ))}
+          </div>
+          <button onClick={() => { onAdd(a); setAdding(false); }} className="btn-primary mt-2 h-11 w-full text-base">
+            {isG ? `${a}g` : `${a}個`}買い足す（合計{isG ? `${qty + a}g` : `${qty + a}個`}）
+          </button>
+          <button onClick={() => setAdding(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
+        </div>
+      )}
+
+      {/* 削減 */}
+      {qty > step && (!using ? (
+        <button
+          onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); setMoving(false); }}
+          className="btn-primary mt-2 h-12 w-full text-lg"
+        >
+          <Minus className="h-5 w-5" /> 削減
+        </button>
+      ) : (
+        <div className="mt-2 rounded-lg border border-gold/40 bg-white p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-base">使った量（全{isG ? `${qty}g` : `${qty}個`}）</span>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setU(Math.max(step, u - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
+              <span className="min-w-7 text-center text-xl">{isG ? `${u}g` : u}</span>
+              <button onClick={() => setU(Math.min(qty - step, u + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
+            </div>
+          </div>
+          <button onClick={() => { onUseUp(u); setUsing(false); }} className="btn-primary mt-2 h-11 w-full text-base">
+            {isG ? `${u}g` : `${u}個`}使った（残り{isG ? `${qty - u}g` : `${qty - u}個`}）
+          </button>
+          <button onClick={() => setUsing(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
+        </div>
+      ))}
+
+      {/* 一部移動 | 全量移動（横並び） */}
+      <div className="mt-2 flex gap-2">
+        {qty > step && (
+          <button
+            onClick={() => { setN(step); setSplitting(!splitting); setUsing(false); setAdding(false); setMoving(false); }}
+            aria-expanded={splitting}
+            className="btn-primary h-12 flex-1 text-lg"
+          >
+            <Split className="h-5 w-5" /> 一部移動
+          </button>
+        )}
         <button
           onClick={() => { setMoving(!moving); setAdding(false); setUsing(false); setSplitting(false); }}
           aria-expanded={moving}
@@ -197,6 +261,29 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
           <ArrowRightLeft className="h-5 w-5" /> 全量移動
         </button>
       </div>
+
+      {splitting && qty > step && (
+        <div className="mt-2 rounded-lg border border-gold/40 bg-white p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-base">分ける量（全{isG ? `${qty}g` : `${qty}個`}）</span>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setN(Math.max(step, n - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
+              <span className="min-w-7 text-center text-xl">{isG ? `${n}g` : n}</span>
+              <button onClick={() => setN(Math.min(qty - step, n + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
+            </div>
+          </div>
+          <p className="mt-2 text-sm font-normal text-stone-500">{isG ? `${n}g` : `${n}個`}を、どこへ分けますか？</p>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {STORAGES.filter((s) => s !== it.storage).map((s) => (
+              <button key={s} onClick={() => { onSplit(n, s); setSplitting(false); }} className="btn-primary h-11 text-base">
+                {LABEL[s]}へ
+              </button>
+            ))}
+          </div>
+          <button onClick={() => setSplitting(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
+        </div>
+      )}
+
       {moving && (
         <div className="mt-2 rounded-lg border border-gold/40 bg-white p-3">
           <p className="text-base">どこへ移しますか？</p>
@@ -209,86 +296,6 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
           </div>
           <p className="mt-2 text-xs font-normal text-stone-500">冷凍庫へ移すと、賞味期限が20日延びます。</p>
           <button onClick={() => setMoving(false)} className="mt-1 h-9 w-full text-sm text-stone-500">やめる</button>
-        </div>
-      )}
-      <div className="mt-2">
-        {!adding ? (
-          <button onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); setMoving(false); }} disabled={maxAdd < 1} className="btn-primary h-12 w-full text-lg">
-            <Plus className="h-5 w-5" /> 追加
-          </button>
-        ) : (
-          <div className="rounded-lg border border-gold/40 bg-white p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-base">買い足す量（今{isG ? `${qty}g` : `${qty}個`}）</span>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setA(Math.max(step, a - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
-                <span className="min-w-9 text-center text-xl">{isG ? `${a}g` : a}</span>
-                <button onClick={() => setA(Math.min(maxAdd, a + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
-              </div>
-            </div>
-            <div className="mt-2 flex gap-2">
-              {(isG ? [100, 500] : [5, 10]).map((v) => (
-                <button key={v} onClick={() => setA(Math.min(maxAdd, a + v))} className="btn-outline h-10 flex-1 text-base">+{isG ? `${v}g` : v}</button>
-              ))}
-            </div>
-            <button onClick={() => { onAdd(a); setAdding(false); }} className="btn-primary mt-2 h-11 w-full text-base">
-              {isG ? `${a}g` : `${a}個`}買い足す（合計{isG ? `${qty + a}g` : `${qty + a}個`}）
-            </button>
-            <button onClick={() => setAdding(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
-          </div>
-        )}
-      </div>
-      {qty > step && (
-        <div className="mt-2">
-          {!using ? (
-            <button onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); setMoving(false); }} className="btn-primary h-12 w-full text-lg">
-              <Minus className="h-5 w-5" /> 削減
-            </button>
-          ) : (
-            <div className="rounded-lg border border-gold/40 bg-white p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-base">使った量（全{isG ? `${qty}g` : `${qty}個`}）</span>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => setU(Math.max(step, u - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
-                  <span className="min-w-7 text-center text-xl">{isG ? `${u}g` : u}</span>
-                  <button onClick={() => setU(Math.min(qty - step, u + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
-                </div>
-              </div>
-              <button onClick={() => { onUseUp(u); setUsing(false); }} className="btn-primary mt-2 h-11 w-full text-base">
-                {isG ? `${u}g` : `${u}個`}使った（残り{isG ? `${qty - u}g` : `${qty - u}個`}）
-              </button>
-              <button onClick={() => setUsing(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
-            </div>
-          )}
-        </div>
-      )}
-      {qty > step && (
-        <div className="mt-2">
-          {!splitting ? (
-            <button onClick={() => { setN(step); setSplitting(true); setUsing(false); setAdding(false); setMoving(false); }} className="btn-primary h-12 w-full text-lg">
-              <Split className="h-5 w-5" /> 一部移動
-            </button>
-          ) : (
-            <div className="rounded-lg border border-gold/40 bg-white p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-base">分ける量（全{isG ? `${qty}g` : `${qty}個`}）</span>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => setN(Math.max(step, n - step))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
-                  <span className="min-w-7 text-center text-xl">{isG ? `${n}g` : n}</span>
-                  <button onClick={() => setN(Math.min(qty - step, n + step))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
-                </div>
-              </div>
-              <p className="mt-2 text-sm font-normal text-stone-500">{isG ? `${n}g` : `${n}個`}を、どこへ分けますか？</p>
-              <div className="mt-1 grid grid-cols-2 gap-2">
-                {STORAGES.filter((s) => s !== it.storage).map((s) => (
-                  <button key={s} onClick={() => { onSplit(n, s); setSplitting(false); }} className="btn-primary h-11 text-base">
-                    {LABEL[s]}へ
-                  </button>
-                ))}
-              </div>
-              <button onClick={() => setSplitting(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
-            </div>
-          )}
         </div>
       )}
     </li>
