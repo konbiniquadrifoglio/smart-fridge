@@ -60,6 +60,13 @@ begin
   end loop;
 end $$;
 
+-- Data API（アプリからの読み書き）の許可
+-- 新しいSupabaseプロジェクトは、SQLで作ったテーブルを自動では公開しないため、明示的に許可する
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.members, public.inventory_items, public.shopping_items, public.activity_logs
+  to anon, authenticated;
+
 -- Realtime（他端末への即時反映）
 do $$
 declare t text;
