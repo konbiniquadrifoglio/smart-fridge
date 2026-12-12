@@ -2,7 +2,7 @@ import type { AnalyzeMode } from "./prompt";
 import type { DraftFood } from "./types";
 
 export type AnalyzedItem = Omit<DraftFood, "key">;
-export type AnalyzeResult = { ok: true; items: AnalyzedItem[] } | { ok: false; reason: "unavailable" | "error" };
+export type AnalyzeResult = { ok: true; items: AnalyzedItem[] } | { ok: false; reason: "unavailable" | "error"; detail?: string };
 
 /**
  * 写真(dataURL)から食材を認識する。標準実装は /api/analyze-food（Gemini）を呼ぶ。

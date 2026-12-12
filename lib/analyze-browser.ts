@@ -15,9 +15,13 @@ export async function analyzeImages(images: string[], mode: AnalyzeMode, today: 
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return { ok: false, reason: res.status === 400 || res.status === 403 ? "unavailable" : "error" };
+    if (!res.ok) {
+      let msg = "";
+      try { msg = ((await res.json())?.error?.message || "").slice(0, 120); } catch {}
+      return { ok: false, reason: "error", detail: `${res.status} ${msg}`.trim() };
+    }
     return { ok: true, items: sanitizeItems(JSON.parse(geminiText(await res.json())), today) };
-  } catch {
-    return { ok: false, reason: "error" };
+  } catch (e) {
+    return { ok: false, reason: "error", detail: String((e as Error)?.message || e).slice(0, 120) };
   }
 }

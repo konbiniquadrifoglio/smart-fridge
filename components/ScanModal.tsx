@@ -73,7 +73,7 @@ export default function ScanModal({ onClose }: { onClose: () => void }) {
       setNotice(
         r.reason === "unavailable"
           ? "AI認識が使えないため、サンプルの認識結果を表示しています。"
-          : "うまく読み取れませんでした。サンプルを表示しています。"
+          : `うまく読み取れませんでした。サンプルを表示しています。${r.detail ? `（${r.detail}）` : ""}`
       );
       found = SAMPLE;
     }
