@@ -6,7 +6,7 @@ import { uid } from "./id";
 import { emptyData, sampleData, DEFAULT_MEMBERS } from "./seed";
 import { fetchAll, isRemote, pushDiff, remoteReady, seedsOnEmpty, subscribe } from "./remote";
 import { fixData } from "./types";
-import type { ActivityLog, AppData, DraftFood, InventoryItem, Member, ShoppingItem } from "./types";
+import type { ActivityLog, AppData, Storage, DraftFood, InventoryItem, Member, ShoppingItem } from "./types";
 
 /**
  * ローカル（localStorage）実装。
@@ -51,6 +51,8 @@ interface Store {
   addInventory: (drafts: DraftFood[], fromShoppingId?: string) => void;
   useUp: (id: string) => InventoryItem | undefined;
   moveToFreezer: (id: string) => void;
+  /** 個数のうちn個を別の保存場所へ分ける（元の食材は残りの個数になる） */
+  splitInventory: (id: string, n: number, target: Storage) => void;
   addShopping: (name: string, quantity?: number) => "added" | "duplicate" | "invalid";
   setShoppingQuantity: (id: string, quantity: number) => void;
   setShoppingPrice: (id: string, price: number | undefined, store: string) => void;
@@ -272,6 +274,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const log = mkLog("used_up", item.name);
       commit((d) => withLog({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }, log));
       return item;
+    },
+    splitInventory: (id, n, target) => {
+      const item = dataRef.current.inventory.find((i) => i.id === id);
+      const total = item?.quantity ?? 1;
+      if (!item || target === item.storage || n < 1 || n >= total) return;
+      const moved: InventoryItem = {
+        ...item,
+        id: uid(),
+        storage: target,
+        quantity: n,
+        expiresOn: target === "冷凍" ? addDays(item.expiresOn, 20) : item.expiresOn,
+        createdAt: new Date().toISOString(),
+      };
+      commit((d) => ({
+        ...d,
+        inventory: [...d.inventory.map((i) => (i.id === id ? { ...i, quantity: total - n } : i)), moved],
+      }));
     },
     moveToFreezer: (id) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);

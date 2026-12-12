@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { Camera, CalendarDays, ImagePlus, Loader2, Minus, Package, Plus, X } from "lucide-react";
+import { Camera, CalendarDays, ImagePlus, Loader2, Minus, Package, Plus, Split, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { addDaysFromToday, daysLeft, formatYMD, todayStr } from "@/lib/dates";
@@ -305,6 +305,24 @@ export default function ScanModal({
                         </button>
                       </div>
                     </div>
+
+                    {(d.quantity ?? 1) >= 2 && (
+                      <button
+                        onClick={() =>
+                          setDrafts((ds) => {
+                            const i = ds.findIndex((x) => x.key === d.key);
+                            const other = d.storage === "冷蔵" ? "常温" : "冷蔵";
+                            const copy: DraftFood = { ...d, key: uid(), quantity: 1, storage: other };
+                            const next = ds.map((x) => (x.key === d.key ? { ...x, quantity: (x.quantity ?? 1) - 1 } : x));
+                            next.splice(i + 1, 0, copy);
+                            return next;
+                          })
+                        }
+                        className="btn-outline mt-3 h-11 w-full text-base"
+                      >
+                        <Split className="h-5 w-5" /> 1個を別の場所に分ける
+                      </button>
+                    )}
 
                     <div className="seg mt-3 grid-cols-3">
                       {STORAGES.map((s) => (

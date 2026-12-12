@@ -1,10 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, Search, Snowflake, TriangleAlert, X } from "lucide-react";
+import { CalendarDays, Check, Minus, Plus, Search, Snowflake, Split, TriangleAlert, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
-import type { InventoryItem } from "@/lib/types";
+import { STORAGES, type InventoryItem, type Storage } from "@/lib/types";
 import { CategoryIcon, Refrigerator } from "./Pict";
 
 const TABS = [
@@ -19,7 +19,7 @@ const STORAGE_STYLE: Record<string, string> = {
 };
 
 export default function FridgeView({ onScan }: { onScan: () => void }) {
-  const { data, useUp, moveToFreezer, addShopping } = useStore();
+  const { data, useUp, moveToFreezer, splitInventory, addShopping } = useStore();
   const { toast, banner } = useUi();
   const [tab, setTab] = useState<(typeof TABS)[number]["storage"]>("冷蔵");
   const [q, setQ] = useState("");
@@ -112,7 +112,10 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((it) => (
-            <FoodCard key={it.id} it={it} onUseUp={() => handleUseUp(it)} onFreeze={() => {
+            <FoodCard key={it.id} it={it} onSplit={(n, to) => {
+              splitInventory(it.id, n, to);
+              banner(`『${it.name}』${n}個を${LABEL[to]}に分けました`);
+            }} onUseUp={() => handleUseUp(it)} onFreeze={() => {
               moveToFreezer(it.id);
               banner(`『${it.name}』を冷凍に移しました（期限＋20日）`);
             }} />
@@ -123,7 +126,12 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
   );
 }
 
-function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () => void; onFreeze: () => void }) {
+const LABEL: Record<Storage, string> = { 冷蔵: "冷蔵庫", 冷凍: "冷凍庫", 常温: "常温" };
+
+function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUseUp: () => void; onFreeze: () => void; onSplit: (n: number, to: Storage) => void }) {
+  const [splitting, setSplitting] = useState(false);
+  const [n, setN] = useState(1);
+  const qty = it.quantity ?? 1;
   const d = daysLeft(it.expiresOn);
   const level = levelOf(d);
   const box =
@@ -175,6 +183,35 @@ function FoodCard({ it, onUseUp, onFreeze }: { it: InventoryItem; onUseUp: () =>
           </button>
         )}
       </div>
+      {qty >= 2 && (
+        <div className="mt-2">
+          {!splitting ? (
+            <button onClick={() => { setN(1); setSplitting(true); }} className="btn-outline h-11 w-full text-base">
+              <Split className="h-5 w-5" /> 一部を別の場所に分ける
+            </button>
+          ) : (
+            <div className="rounded-lg border border-gold/40 bg-white p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-base">分ける個数（全{qty}個）</span>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setN(Math.max(1, n - 1))} aria-label="減らす" className="btn-outline h-10 w-10 !px-0"><Minus className="h-4 w-4" /></button>
+                  <span className="w-7 text-center text-xl">{n}</span>
+                  <button onClick={() => setN(Math.min(qty - 1, n + 1))} aria-label="増やす" className="btn-outline h-10 w-10 !px-0"><Plus className="h-4 w-4" /></button>
+                </div>
+              </div>
+              <p className="mt-2 text-sm font-normal text-stone-500">{n}個を、どこへ分けますか？</p>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                {STORAGES.filter((s) => s !== it.storage).map((s) => (
+                  <button key={s} onClick={() => { onSplit(n, s); setSplitting(false); }} className="btn-primary h-11 text-base">
+                    {LABEL[s]}へ
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setSplitting(false)} className="mt-2 h-9 w-full text-sm text-stone-500">やめる</button>
+            </div>
+          )}
+        </div>
+      )}
     </li>
   );
 }
