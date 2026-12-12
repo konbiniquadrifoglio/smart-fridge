@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "gen:sql": "node -e \"const f=require('fs');f.writeFileSync('lib/schemaSql.ts','// supabase/schema.sql の内容（設定画面の「SQLをコピー」用）。schema.sql を変えたら npm run gen:sql で更新\\nexport const SCHEMA_SQL = '+JSON.stringify(f.readFileSync('supabase/schema.sql','utf8'))+';\\n')\"",
+    "build:pages": "node scripts/build-static.mjs pages docs",
+    "build:artifact": "node scripts/build-static.mjs artifact dist-artifact"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

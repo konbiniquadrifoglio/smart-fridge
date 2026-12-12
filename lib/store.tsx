@@ -14,6 +14,23 @@ import type { ActivityLog, AppData, DraftFood, InventoryItem, Member, ShoppingIt
  */
 const DATA_KEY = "sf:data:v1";
 const USER_KEY = "sf:currentUser";
+/** 共有モードで最後に取得したデータ（オフライン起動用の読み取りキャッシュ） */
+const CACHE_KEY = "sf:cache:v1";
+const saveCache = (d: AppData) => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(d));
+  } catch {}
+};
+const loadCache = (): AppData | null => {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as AppData) : null;
+  } catch {
+    return null;
+  }
+};
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("通信がタイムアウトしました")), ms))]);
 
 interface Store {
   ready: boolean;
@@ -121,6 +138,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       next.logs.filter((l) => !known.has(l.id)).forEach((l) => remoteCb.current(l));
       dataRef.current = next;
       setData(next);
+      saveCache(next);
       setSyncError(null);
     };
 
@@ -132,7 +150,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setUsingRemote(on);
       if (!on) return startLocal();
       try {
-        let d = await fetchAll();
+        let d = await withTimeout(fetchAll(), 6000);
         if (d.members.length === 0 && seedsOnEmpty) {
           // 初回: 既定の家族メンバーをDBに登録
           const seeded = { ...d, members: DEFAULT_MEMBERS };
@@ -140,6 +158,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           d = seeded;
         }
         if (dead) return;
+        saveCache(d);
         finish(d);
         off = subscribe(() => {
           clearTimeout(timer);
@@ -147,7 +166,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
       } catch (e: any) {
         setSyncError(String(e?.message ?? e));
-        finish(emptyData());
+        finish(loadCache() ?? emptyData());
       }
     })();
     return () => {

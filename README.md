@@ -28,3 +28,15 @@ npm run dev
 ### セキュリティ上の注意
 ログイン不要のため、RLSは anon キーに全権を許可しています。URL と anon キーを知る人は誰でも読み書きできるので、
 家族内利用向けです。公開運用するなら Supabase Auth（匿名サインイン）＋ `household_id` によるポリシーに強化してください。
+
+## ログイン不要で公開する（GitHub Pages）
+`docs/` にビルド済みの静的サイトが入っています（サーバー不要）。
+
+1. GitHub のリポジトリ → Settings → Pages → Source を「Deploy from a branch」、Branch を `main` / `/docs` にして Save
+2. 数分後に `https://<ユーザー名>.github.io/<リポジトリ名>/` で開ける
+3. アプリの「使う人」画面 →「⚙️ 共有・AI読み取りの設定」で、Supabase の URL / anon キーと Gemini のキーを入力
+   （キーはリポジトリに入れず、各端末の localStorage にだけ保存）
+4. 「家族用リンクをコピー」を家族に送ると、開くだけで同じ設定が入る
+
+コードを変えたら `npm run build:pages` で `docs/` を作り直してコミットしてください。
+Claudeアーティファクト版は `npm run build:artifact`（共有=claude の db、AI=claude の sample。閲覧にClaudeログインが必要）。

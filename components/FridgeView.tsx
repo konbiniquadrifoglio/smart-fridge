@@ -14,7 +14,7 @@ const STORAGE_STYLE: Record<string, string> = {
 };
 
 export default function FridgeView({ onScan }: { onScan: () => void }) {
-  const { data, useUp, moveToFreezer, addShopping } = useStore();
+  const { data, useUp, moveToFreezer, addShopping, remote, openPicker } = useStore();
   const { toast, banner } = useUi();
   const [tab, setTab] = useState<(typeof TABS)[number]>("すべて");
 
@@ -64,6 +64,15 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
           </button>
         </div>
       </section>
+
+      {!remote && process.env.SF_TARGET !== "artifact" && (
+        <button onClick={openPicker} className="surface mt-4 flex w-full items-center gap-3 p-3 text-left active:bg-leaf-50">
+          <span className="text-2xl">👨‍👩‍👧</span>
+          <span className="flex-1 text-sm font-normal leading-snug text-stone-600">
+            いまはこの端末だけで使っています。家族と共有するには「使う人」→「共有・AIの設定」へ
+          </span>
+        </button>
+      )}
 
       <div className="mt-4 pb-3">
         <div role="tablist" className="seg grid-cols-4">

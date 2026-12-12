@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { useStore } from "@/lib/store";
+import ConfigSheet from "./ConfigSheet";
 
 const EMOJIS = ["🧑", "👩", "👨", "👧", "👦", "👵", "👴", "🧒", "👶", "🧑‍🍳", "🐶", "🐱"];
 const nextEmoji = (e: string) => EMOJIS[(EMOJIS.indexOf(e) + 1) % EMOJIS.length];
@@ -9,6 +10,7 @@ const nextEmoji = (e: string) => EMOJIS[(EMOJIS.indexOf(e) + 1) % EMOJIS.length]
 export default function UserPicker({ firstTime }: { firstTime: boolean }) {
   const { data, currentUser, selectUser, closePicker, addMember, updateMember } = useStore();
   const [editing, setEditing] = useState(false);
+  const [cfgOpen, setCfgOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("👧");
 
@@ -98,6 +100,12 @@ export default function UserPicker({ firstTime }: { firstTime: boolean }) {
           {editing ? <Check className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
           {editing ? "できた" : "名前を変える・家族を追加"}
         </button>
+        {process.env.SF_TARGET !== "artifact" && !editing && (
+          <button onClick={() => setCfgOpen(true)} className="mt-4 w-full text-center text-base text-leaf-600 underline">
+            ⚙️ 共有・AI読み取りの設定
+          </button>
+        )}
+        {cfgOpen && <ConfigSheet onClose={() => setCfgOpen(false)} />}
       </div>
     </div>
   );

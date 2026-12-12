@@ -41,7 +41,7 @@ export default function AppShell() {
   useEffect(() => {
     if ("serviceWorker" in navigator && window.isSecureContext && process.env.NODE_ENV === "production") {
       try {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
+        navigator.serviceWorker.register("sw.js").catch(() => {});
       } catch {}
     }
   }, []);

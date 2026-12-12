@@ -1,22 +1,24 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getConfig } from "./config";
 import { diff } from "./diff";
 import type { ActivityLog, AppData, InventoryItem, Member, ShoppingItem } from "./types";
 
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-/** 環境変数が両方あればSupabaseモード、なければlocalStorageモード */
-export const isRemote = !!URL && !!KEY;
+/** 接続先（Supabase）の有無は実行時の設定で決まる。未設定なら端末内保存モード */
+export const isRemote = true;
 /** 接続先が実際に使えるか（Supabaseは環境変数があれば使える） */
 export async function remoteReady() {
-  return isRemote;
+  const c = getConfig();
+  return !!c.supabaseUrl && !!c.supabaseKey;
 }
 /** 空のDBに既定の家族メンバーを自動登録するか */
 export const seedsOnEmpty = true;
 
 let client: SupabaseClient | null = null;
 function sb() {
-  if (!client) client = createClient(URL!, KEY!, { realtime: { params: { eventsPerSecond: 10 } } });
+  if (!client) {
+    const c = getConfig();
+    client = createClient(c.supabaseUrl, c.supabaseKey, { realtime: { params: { eventsPerSecond: 10 } } });
+  }
   return client;
 }
 
