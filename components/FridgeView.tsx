@@ -6,7 +6,8 @@ import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import { STORAGES, type InventoryItem, type Storage } from "@/lib/types";
 import { fmtQty, qtyStep, showQty } from "@/lib/qty";
-import { CategoryIcon, Refrigerator } from "./Pict";
+import { Refrigerator } from "./Pict";
+import { FoodIcon } from "./FoodIcon";
 
 const TABS = [
   { label: "冷蔵庫", storage: "冷蔵" },
@@ -147,7 +148,7 @@ function FoodCard({ it, onUseUp, onFreeze, onSplit }: { it: InventoryItem; onUse
   return (
     <li className={`rounded-lg p-4 shadow-[0_8px_22px_-16px_rgba(40,35,20,.35)] ${box}`}>
       <div className="flex items-start gap-3">
-        <span className="text-leaf-600"><CategoryIcon category={it.category} className="h-10 w-10" /></span>
+        <span className="text-leaf-600"><FoodIcon name={it.name} category={it.category} className="h-10 w-10" /></span>
         <div className="min-w-0 flex-1">
           <p className="break-words text-xl leading-tight">
             {it.name}

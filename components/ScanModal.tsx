@@ -9,7 +9,8 @@ import { guessFood } from "@/lib/guess";
 import { uid } from "@/lib/id";
 import type { AnalyzeMode } from "@/lib/prompt";
 import { CATEGORIES, STORAGES, type DraftFood } from "@/lib/types";
-import { CategoryIcon, Refrigerator } from "./Pict";
+import { Refrigerator } from "./Pict";
+import { FoodIcon } from "./FoodIcon";
 import QtyEditor from "./QtyEditor";
 import { guessUnit, defaultQty, qtyStep, unitOf } from "@/lib/qty";
 
@@ -264,7 +265,7 @@ export default function ScanModal({
                 {drafts.map((d) => (
                   <li key={d.key} className="surface p-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-leaf-600"><CategoryIcon category={d.category} className="h-8 w-8" /></span>
+                      <span className="text-leaf-600"><FoodIcon name={d.name} category={d.category} className="h-8 w-8" /></span>
                       <input
                         value={d.name}
                         onChange={(e) => patch(d.key, { name: e.target.value })}
