@@ -25,8 +25,10 @@ export default function ConfigSheet({ onClose }: { onClose: () => void }) {
     setMsg("確認中…");
     try {
       const url = c.supabaseUrl.trim().replace(/\/+$/, "");
+      const key = c.supabaseKey.trim();
+      // 旧形式(eyJ...のJWT)はBearerも付ける。新形式(sb_publishable_...)はapikeyだけ
       const r = await fetch(`${url}/rest/v1/members?select=id&limit=1`, {
-        headers: { apikey: c.supabaseKey.trim(), Authorization: `Bearer ${c.supabaseKey.trim()}` },
+        headers: key.startsWith("eyJ") ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key },
       });
       setMsg(
         r.ok
