@@ -381,7 +381,7 @@ export default function ScanModal({
             </div>
             <div className="shrink-0 border-t border-gold/30 bg-white p-4 pb-safe">
               <button onClick={commit} disabled={!drafts.some((d) => d.name.trim())} className="btn-primary h-16 w-full text-xl">
-                <Refrigerator className="mr-2 inline h-6 w-6 align-text-bottom" />まとめて冷蔵庫に入れる（{drafts.filter((d) => d.name.trim()).length}品）
+                <Plus className="mr-1 inline h-6 w-6 align-text-bottom" />追加
               </button>
             </div>
           </>
