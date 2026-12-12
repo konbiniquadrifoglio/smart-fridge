@@ -7,7 +7,7 @@ import { useUi } from "./Toasts";
 import { Avatar, Refrigerator } from "./Pict";
 import ScanModal from "./ScanModal";
 import QtyEditor from "./QtyEditor";
-import { clampQty, defaultQty, fmtQty, guessUnit, qtyStep, showQty, unitOf } from "@/lib/qty";
+import { clampQty, defaultQty, fmtQty, guessUnit, qtyStep, unitOf } from "@/lib/qty";
 import { guessFood } from "@/lib/guess";
 import { formatHM, isToday } from "@/lib/dates";
 
@@ -228,7 +228,7 @@ export default function ShoppingView() {
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] border-2 border-leaf-600 bg-white shadow-[inset_0_0_0_3px_#fff,inset_0_0_0_4px_rgba(184,147,74,.55)] active:bg-leaf-100"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-xl">{s.name}</p>
+                  <p className="break-words text-xl">{s.name}<span className="ml-2 text-base text-leaf-700">{fmtQty(s.quantity ?? 1, s.unit)}</span></p>
                   <p className="text-sm font-normal text-stone-500">{by ? `${by.name}が追加` : ""}</p>
                 </div>
                 <Stepper value={s.quantity ?? 1} unit={s.unit} onChange={(v) => setShoppingQuantity(s.id, v, s.unit)} label={`${s.name}の個数`} small />
@@ -269,7 +269,7 @@ export default function ShoppingView() {
                         <Check className="h-5 w-5" strokeWidth={3} />
                       </button>
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-lg">{s.name}{showQty(s.quantity, s.unit) && <span className="ml-2 text-base text-leaf-700">{fmtQty(s.quantity, s.unit)}</span>}</p>
+                        <p className="break-words text-lg">{s.name}<span className="ml-2 text-base text-leaf-700">{fmtQty(s.quantity ?? 1, s.unit)}</span></p>
                         <p className="text-sm font-normal text-stone-600">
                           {by && <Avatar value={by.emoji} className="mr-1 inline h-4 w-4 align-text-bottom" />}{by?.name} ・ {formatHM(s.boughtAt!)}
                         </p>
