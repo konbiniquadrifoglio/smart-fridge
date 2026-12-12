@@ -2,10 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+html { font-size: 14px; }
 html, body { background: #F6F5F1; color: #1C1B19; -webkit-tap-highlight-color: transparent; }
-body { font-size: 17px; font-weight: 600; overscroll-behavior-y: none; }
+body { font-size: 15px; font-weight: 600; overscroll-behavior-y: none; }
 button { touch-action: manipulation; font-weight: 600; }
-input, select { font-family: inherit; font-weight: 600; }
+input, select, textarea { font-family: inherit; font-weight: 600; }
+/* iPhoneは16px未満の入力欄にフォーカスすると画面が拡大されるため、入力欄だけは16px以上にする */
+input, select, textarea { font-size: max(16px, 1em) !important; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .pt-safe { padding-top: env(safe-area-inset-top); }
 

@@ -61,15 +61,15 @@ export default function AppShell() {
   return (
     <div className="mx-auto min-h-dvh max-w-md">
       <header className="sticky top-0 z-30 flex items-center justify-between bg-gradient-to-br from-[#2a5247] via-leaf-600 to-leaf-700 px-4 pb-4 pt-safe shadow-[0_1px_0_#B8934A,0_6px_18px_-10px_rgba(22,44,39,.6)]">
-        <h1 className="pt-4 text-[26px] tracking-wide text-white">{tab === "fridge" ? "冷蔵庫の中身" : "買い物リスト"}</h1>
-        <div className="flex items-center gap-2 pt-4">
+        <h1 className="min-w-0 shrink-0 whitespace-nowrap pt-4 text-[21px] tracking-wide text-white">{tab === "fridge" ? "冷蔵庫の中身" : "買い物リスト"}</h1>
+        <div className="flex min-w-0 items-center gap-2 pt-4">
           <button
             onClick={() => {
               setLogOpen(true);
               markSeen();
             }}
             aria-label="みんなの動き"
-            className="relative grid h-12 w-12 place-items-center rounded-full border border-gold-light/50 bg-gold-light/15 text-gold-light"
+            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold-light/50 bg-gold-light/15 text-gold-light"
           >
             <Bell className="h-6 w-6" />
             {unread > 0 && (
@@ -82,10 +82,10 @@ export default function AppShell() {
             <button
               onClick={openPicker}
               aria-label="使う人を切り替える"
-              className="flex h-12 items-center gap-1 rounded-full border border-gold-light/50 bg-gold-light/15 pl-3 pr-2 text-lg text-gold-light"
+              className="flex h-11 min-w-0 max-w-[9.5rem] items-center gap-1 whitespace-nowrap rounded-full border border-gold-light/50 bg-gold-light/15 pl-2.5 pr-1.5 text-base text-gold-light"
             >
-              <Avatar value={currentUser.emoji} className="h-7 w-7" /> {currentUser.name}
-              <ChevronDown className="h-5 w-5" />
+              <Avatar value={currentUser.emoji} className="h-6 w-6 shrink-0" /> <span className="min-w-0 truncate">{currentUser.name}</span>
+              <ChevronDown className="h-4 w-4 shrink-0" />
             </button>
           )}
         </div>
