@@ -2,7 +2,7 @@
 import { CATEGORY_LIST, STORAGE_LIST } from "./prompt";
 
 /** 新規ユーザーに使えないモデルがあるため、順に試す（404なら次へ） */
-export const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5", "gemini-2.5-flash"];
+export const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.5"];
 export const geminiUrl = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 export const GEMINI_URL = geminiUrl(GEMINI_MODELS[0]);
 

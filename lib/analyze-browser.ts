@@ -11,6 +11,7 @@ export async function analyzeImages(images: string[], mode: AnalyzeMode, today: 
     const { body, imageCount } = geminiBody(mode === "pair" ? pairPrompt(today, images.length >= 2) : PROMPT, images);
     if (!imageCount) return { ok: false, reason: "error" };
     let res!: Response;
+    const tried: string[] = [];
     for (const model of GEMINI_MODELS) {
       res = await fetch(geminiUrl(model), {
         method: "POST",
@@ -18,11 +19,12 @@ export async function analyzeImages(images: string[], mode: AnalyzeMode, today: 
         body: JSON.stringify(body),
       });
       if (res.status !== 404) break;
+      tried.push(model);
     }
     if (!res.ok) {
       let msg = "";
       try { msg = ((await res.json())?.error?.message || "").slice(0, 120); } catch {}
-      return { ok: false, reason: "error", detail: `${res.status} ${msg}`.trim() };
+      return { ok: false, reason: "error", detail: `v2 ${res.status} ${msg} [${tried.join(",")}]`.trim() };
     }
     return { ok: true, items: sanitizeItems(JSON.parse(geminiText(await res.json())), today) };
   } catch (e) {
