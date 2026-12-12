@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Copy, X } from "lucide-react";
-import { getConfig, saveConfig, shareLink, type Config } from "@/lib/config";
+import { getConfig, importFromText, saveConfig, shareLink, type Config } from "@/lib/config";
 import { SCHEMA_SQL } from "@/lib/schemaSql";
 
 /** 共有（Supabase）とAI読み取り（Gemini）の設定。キーはこの端末にだけ保存される */
@@ -9,6 +9,7 @@ export default function ConfigSheet({ onClose }: { onClose: () => void }) {
   const [c, setC] = useState<Config>(() => getConfig());
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState("");
+  const [paste, setPaste] = useState("");
 
   const set = (k: keyof Config, v: string) => setC((x) => ({ ...x, [k]: v }));
   const copy = async (what: string, text: string) => {
@@ -61,7 +62,27 @@ export default function ConfigSheet({ onClose }: { onClose: () => void }) {
         <div className="mx-5 border-b border-gold/40" />
 
         <div className="overflow-y-auto px-5 pb-5 pt-3">
-          <h3 className="sec-title text-base">① 家族と共有（Supabase・無料）</h3>
+          <div className="rounded-xl border border-gold/40 bg-cream p-3">
+            <p className="text-base">家族から「家族用リンク」をもらった人は、ここに貼り付けます</p>
+            <textarea
+              value={paste}
+              onChange={(e) => setPaste(e.target.value)}
+              placeholder="https://…#cfg=… を貼り付け"
+              rows={2}
+              className="field mt-2 w-full px-3 py-2 text-sm"
+            />
+            <button
+              onClick={() => {
+                if (importFromText(paste)) location.reload();
+                else setMsg("リンクを読み込めませんでした。リンク全体をコピーして貼り付けてください。");
+              }}
+              disabled={!paste.trim()}
+              className="btn-primary mt-2 h-12 w-full text-base"
+            >
+              取り込む
+            </button>
+          </div>
+          <h3 className="sec-title mt-4 text-base">① 家族と共有（Supabase・無料）</h3>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm font-normal text-stone-600">
             <li>supabase.com で無料のプロジェクトを作る</li>
             <li>SQL Editor を開き、下の「SQLをコピー」を貼って実行</li>

@@ -56,6 +56,21 @@ export function getConfig(): Config {
   return envConfig();
 }
 
+/** 貼り付けられた家族用リンク（または #cfg=… の部分）から設定を取り込む。成功なら true */
+export function importFromText(text: string): boolean {
+  try {
+    const m = /cfg=([A-Za-z0-9_-]+)/.exec(text);
+    if (!m) return false;
+    const json = decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))));
+    const c = JSON.parse(json);
+    if (!c || typeof c.supabaseUrl !== "string") return false;
+    saveConfig(c);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 家族に送るリンク（この端末の設定を含む） */
 export function shareLink(c: Config): string {
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(c)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
