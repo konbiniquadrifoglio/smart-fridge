@@ -66,7 +66,7 @@ function PriceNote({ item, stores, onSave }: { item: ShoppingItem; stores: strin
             onSave(price === "" ? undefined : Number(price), store);
             setOpen(false);
           }}
-          className="btn-primary h-11 text-base"
+          className="btn-primary border-[3px] border-gold-light h-11 text-base"
         >
           保存
         </button>
@@ -160,7 +160,7 @@ export default function ShoppingView() {
           enterKeyHint="done"
           className="field h-14 min-w-0 flex-1 px-4 text-lg"
         />
-        <button type="submit" disabled={!text.trim()} className="btn-primary h-14 shrink-0 px-6 text-lg">
+        <button type="submit" disabled={!text.trim()} className="btn-primary border-[3px] border-gold-light h-14 shrink-0 px-6 text-lg">
           <Plus className="h-5 w-5" /> 追加
         </button>
       </form>
@@ -207,7 +207,7 @@ export default function ShoppingView() {
           className="mt-3 flex gap-2"
         >
           <input value={newQuick} onChange={(e) => setNewQuick(e.target.value)} placeholder="追加するもの（例：バター）" maxLength={20} className="field h-12 min-w-0 flex-1 px-4 text-base" />
-          <button type="submit" disabled={!newQuick.trim()} className="btn-primary h-12 shrink-0 px-5 text-base">
+          <button type="submit" disabled={!newQuick.trim()} className="btn-primary border-[3px] border-gold-light h-12 shrink-0 px-5 text-base">
             <Plus className="h-4 w-4" /> 登録
           </button>
         </form>
@@ -279,7 +279,7 @@ export default function ShoppingView() {
                       ) : (
                         <button
                           onClick={() => setMoving({ id: s.id, name: s.name, quantity: s.quantity ?? 1, unit: s.unit })}
-                          className="btn-primary h-12 shrink-0 px-4 text-base"
+                          className="btn-primary border-[3px] border-gold-light h-12 shrink-0 px-4 text-base"
                         >
                           <Refrigerator className="mr-1 inline h-5 w-5 align-text-bottom" />冷蔵庫へ
                         </button>
