@@ -51,7 +51,8 @@ interface Store {
   addInventory: (drafts: DraftFood[], fromShoppingId?: string) => void;
   useUp: (id: string) => InventoryItem | undefined;
   moveToFreezer: (id: string) => void;
-  addShopping: (name: string) => "added" | "duplicate" | "invalid";
+  addShopping: (name: string, quantity?: number) => "added" | "duplicate" | "invalid";
+  setShoppingQuantity: (id: string, quantity: number) => void;
   removeShopping: (id: string) => void;
   toggleBought: (id: string) => ShoppingItem | undefined;
   moveBoughtToFridge: (id: string) => InventoryItem | undefined;
@@ -286,15 +287,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       );
     },
 
-    addShopping: (name) => {
+    addShopping: (name, quantity = 1) => {
       const u = me();
       const n = name.trim();
       if (!u || !n) return "invalid";
       if (dataRef.current.shopping.some((s) => !s.done && s.name === n)) return "duplicate";
-      const item: ShoppingItem = { id: uid(), name: n, addedBy: u.id, createdAt: new Date().toISOString(), done: false };
-      const log = mkLog("shop_added", n);
+      const q = Math.min(99, Math.max(1, Math.round(quantity) || 1));
+      const item: ShoppingItem = { id: uid(), name: n, addedBy: u.id, createdAt: new Date().toISOString(), done: false, quantity: q };
+      const log = mkLog("shop_added", q > 1 ? `${n} ×${q}` : n);
       commit((d) => withLog({ ...d, shopping: [item, ...d.shopping] }, log));
       return "added";
+    },
+    setShoppingQuantity: (id, quantity) => {
+      const q = Math.min(99, Math.max(1, Math.round(quantity) || 1));
+      commit((d) => ({ ...d, shopping: d.shopping.map((s) => (s.id === id ? { ...s, quantity: q } : s)) }));
     },
     removeShopping: (id) => commit((d) => ({ ...d, shopping: d.shopping.filter((s) => s.id !== id) })),
     toggleBought: (id) => {

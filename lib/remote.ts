@@ -32,11 +32,11 @@ const fromInv = (i: InventoryItem) => ({
   expires_on: i.expiresOn, quantity: i.quantity ?? 1, added_by: i.addedBy, created_at: i.createdAt,
 });
 const toShop = (r: any): ShoppingItem => ({
-  id: r.id, name: r.name, addedBy: r.added_by, createdAt: r.created_at, done: r.done,
+  id: r.id, name: r.name, addedBy: r.added_by, createdAt: r.created_at, done: r.done, quantity: Math.max(1, Number(r.quantity) || 1),
   boughtBy: r.bought_by ?? undefined, boughtAt: r.bought_at ?? undefined, movedToFridge: r.moved_to_fridge,
 });
 const fromShop = (s: ShoppingItem) => ({
-  id: s.id, name: s.name, added_by: s.addedBy, created_at: s.createdAt, done: s.done,
+  id: s.id, name: s.name, added_by: s.addedBy, created_at: s.createdAt, done: s.done, quantity: s.quantity ?? 1,
   bought_by: s.boughtBy ?? null, bought_at: s.boughtAt ?? null, moved_to_fridge: !!s.movedToFridge,
 });
 const toLog = (r: any): ActivityLog => ({
@@ -95,7 +95,18 @@ export async function pushDiff(prev: AppData, next: AppData) {
   if (i.deletes.length) jobs.push(c.from("inventory_items").delete().in("id", i.deletes));
 
   const s = diff(prev.shopping, next.shopping);
-  if (s.upserts.length) jobs.push(c.from("shopping_items").upsert(s.upserts.map(fromShop)));
+  if (s.upserts.length) {
+    const rows = s.upserts.map(fromShop);
+    jobs.push(
+      (async () => {
+        const r = await c.from("shopping_items").upsert(rows);
+        if (r.error && /quantity/i.test(r.error.message)) {
+          return c.from("shopping_items").upsert(rows.map(({ quantity: _q, ...rest }) => rest));
+        }
+        return r;
+      })()
+    );
+  }
   if (s.deletes.length) jobs.push(c.from("shopping_items").delete().in("id", s.deletes));
 
   // ログは追加のみ（100件を超えて押し出された分はDBには残す）

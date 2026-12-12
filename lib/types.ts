@@ -40,6 +40,8 @@ export interface ShoppingItem {
   addedBy: string;
   createdAt: string;
   done: boolean;
+  /** 個数（1以上） */
+  quantity?: number;
   boughtBy?: string;
   boughtAt?: string;
   movedToFridge?: boolean;
