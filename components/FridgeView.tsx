@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, Minus, Plus, Search, Snowflake, Split, TriangleAlert, X } from "lucide-react";
+import { ArrowRightLeft, CalendarDays, Check, Minus, Plus, Search, Split, TriangleAlert, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
@@ -194,12 +194,12 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
           aria-expanded={moving}
           className="btn h-12 flex-1 border-[1.5px] border-indigo-400 bg-white text-lg text-indigo-700 active:bg-indigo-50"
         >
-          <Snowflake className="h-5 w-5" /> 全量移動
+          <ArrowRightLeft className="h-5 w-5" /> 全量移動
         </button>
       </div>
       {moving && (
         <div className="mt-2 rounded-lg border border-gold/40 bg-white p-3">
-          <p className="text-base">すべてをどこへ移しますか？</p>
+          <p className="text-base">どこへ移しますか？</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {STORAGES.filter((s) => s !== it.storage).map((s) => (
               <button key={s} onClick={() => { onMove(s); setMoving(false); }} className="btn-primary h-11 text-base">
