@@ -53,6 +53,8 @@ interface Store {
   /** n を指定すると、その分だけ減らす（全量以上なら使い切り）。使った分のアイテムを返す */
   useUp: (id: string, n?: number) => InventoryItem | undefined;
   moveToFreezer: (id: string) => void;
+  /** 全量を別の保存場所へ移す（冷凍庫へは期限＋20日） */
+  moveStorage: (id: string, target: Storage) => void;
   /** 個数のうちn個を別の保存場所へ分ける（元の食材は残りの個数になる） */
   splitInventory: (id: string, n: number, target: Storage) => void;
   /** 買い足し: 在庫の数量を n 増やす */
@@ -310,6 +312,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...d,
         inventory: [...d.inventory.map((i) => (i.id === id ? { ...i, quantity: total - n } : i)), moved],
       }));
+    },
+    moveStorage: (id, target) => {
+      const item = dataRef.current.inventory.find((i) => i.id === id);
+      if (!item || item.storage === target) return;
+      const log = target === "冷凍" ? mkLog("frozen", item.name) : null;
+      const move = (d: AppData): AppData => ({
+        ...d,
+        inventory: d.inventory.map((i) =>
+          i.id === id ? { ...i, storage: target, expiresOn: target === "冷凍" ? addDays(i.expiresOn, 20) : i.expiresOn } : i
+        ),
+      });
+      commit((d) => (log ? withLog(move(d), log) : move(d)));
     },
     moveToFreezer: (id) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);
