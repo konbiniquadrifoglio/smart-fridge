@@ -192,7 +192,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
         <button
           onClick={() => { setMoving(!moving); setAdding(false); setUsing(false); setSplitting(false); }}
           aria-expanded={moving}
-          className="btn h-12 flex-1 border-[1.5px] border-indigo-400 bg-white text-lg text-indigo-700 active:bg-indigo-50"
+          className="btn-primary h-12 flex-1 text-lg"
         >
           <ArrowRightLeft className="h-5 w-5" /> 全量移動
         </button>
@@ -213,7 +213,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
       )}
       <div className="mt-2">
         {!adding ? (
-          <button onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); setMoving(false); }} disabled={maxAdd < 1} className="btn-outline h-11 w-full text-base">
+          <button onClick={() => { setA(isG ? 100 : 1); setAdding(true); setUsing(false); setSplitting(false); setMoving(false); }} disabled={maxAdd < 1} className="btn-primary h-12 w-full text-lg">
             <Plus className="h-5 w-5" /> 追加
           </button>
         ) : (
@@ -241,7 +241,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
       {qty > step && (
         <div className="mt-2">
           {!using ? (
-            <button onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); setMoving(false); }} className="btn-outline h-11 w-full text-base">
+            <button onClick={() => { setU(step); setUsing(true); setSplitting(false); setAdding(false); setMoving(false); }} className="btn-primary h-12 w-full text-lg">
               <Minus className="h-5 w-5" /> 削減
             </button>
           ) : (
@@ -265,7 +265,7 @@ function FoodCard({ it, onUseUp, onMove, onSplit, onAdd }: { it: InventoryItem; 
       {qty > step && (
         <div className="mt-2">
           {!splitting ? (
-            <button onClick={() => { setN(step); setSplitting(true); setUsing(false); setAdding(false); setMoving(false); }} className="btn-outline h-11 w-full text-base">
+            <button onClick={() => { setN(step); setSplitting(true); setUsing(false); setAdding(false); setMoving(false); }} className="btn-primary h-12 w-full text-lg">
               <Split className="h-5 w-5" /> 一部移動
             </button>
           ) : (
