@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #eef1f7; color: #1a2233; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100dvh; }
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.tnum { font-variant-numeric: tabular-nums; }
