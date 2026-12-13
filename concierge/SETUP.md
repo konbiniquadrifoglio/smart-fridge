@@ -36,6 +36,12 @@ npm run dev                  # http://localhost:3100
 - スコープは読み取り専用の `calendar.readonly` / `gmail.readonly` のみ。メール本文は保存せず、そのリクエスト内でのみ使用（Gemini利用時は本文冒頭500字が Gemini API に送られます）。
 - 結合テスト: `npm run test:live`（Google各APIをモックして上記の挙動を検証。キー・通信不要）。
 
+### おでかけプラン（デモ）と実データ
+- Googleに接続していない間は、固定シナリオ（光が丘⇄大門）の「おでかけプラン」で動きます。固定ピン・帰宅の希望時刻・コンシェルジュへの相談・スポット追加で、帰りの電車と帰宅時刻を自動で組み直します。
+- コンシェルジュの言葉の解釈と「観光地を検索」は、`GEMINI_API_KEY` があるとAIが解釈・提案し、無い場合は簡易解釈（「18時には帰りたい」「ランチを省略」など）になります。
+- Googleカレンダーに接続すると、予定・メール・買い物・スポット・経路は実データの表示になります。固定ピンや再編成は、今のところデモのシナリオ専用です。
+- 計画ロジックのテスト: `npm run test:plan`。
+
 ## 2. Gemini
 Google AI Studio でAPIキーを作成 → `GEMINI_API_KEY`（モデルは `GEMINI_MODEL`、既定 `gemini-2.5-flash`）。
 最短出口・乗車位置はAIの**推定**です。確信がない場合は表示しない設計ですが、現地の案内表示を優先してください。
@@ -78,5 +84,7 @@ curl -X POST https://<ドメイン>/api/webhook/concierge -H 'content-type: appl
 | `lib/routes.ts` | Routes API（TRANSIT, 到着時刻から出発リミット逆算） |
 | `lib/places.ts` | Places API (New) 周辺検索・予約/公式URL・逆ジオコーディング |
 | `lib/ai.ts` | Gemini：先回り文・出口・乗車位置・メール要点 |
-| `lib/demo.ts` | デモ用固定シナリオ |
+| `lib/demo.ts` | Webhook・LIVE経路用のデモ固定データ |
+| `lib/planner.ts` / `lib/scenario.ts` | おでかけプランの計算（固定ピン・帰宅希望・再編成）とデモシナリオ |
+| `app/api/concierge/chat` / `app/api/spots/search` | コンシェルジュの言葉の解釈・観光地検索（Gemini） |
 | `app/api/webhook/concierge` | ショートカット用エンドポイント |

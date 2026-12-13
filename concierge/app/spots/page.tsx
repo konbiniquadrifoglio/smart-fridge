@@ -1,14 +1,6 @@
 "use client";
-import { Header } from "@/components/Header";
-import { SpotsCard } from "@/components/HomeParts";
+import { SpotsTab } from "@/components/tabs";
 
-export default function Spots() {
-  return (
-    <>
-      <Header />
-      <main className="px-4 py-4">
-        <SpotsCard />
-      </main>
-    </>
-  );
+export default function Page() {
+  return <SpotsTab />;
 }

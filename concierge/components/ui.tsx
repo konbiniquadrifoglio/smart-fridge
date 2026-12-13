@@ -1,18 +1,15 @@
 "use client";
-import Link from "next/link";
-import { ExternalLink, Footprints, Train, Umbrella, Info } from "lucide-react";
+import { ExternalLink, Footprints, Info, Train, Umbrella } from "lucide-react";
 import type { Advice, SourceState, Spot } from "@/lib/types";
 
-export function Card({ title, icon, right, children, className = "" }: { title?: string; icon?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/** カード（細いゴールドの縁取り）。見出しにはゴールドの下線 */
+export function Card({ title, right, children, className = "", hl }: { title?: string; icon?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; className?: string; hl?: string }) {
   return (
-    <section className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(30,50,90,0.05)] ${className}`}>
+    <section data-hl={hl} className={`surface p-4 ${className}`}>
       {title && (
-        <header className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
-            <span className="text-brand-500">{icon}</span>
-            {title}
-          </h2>
-          {right && <span className="text-[11px] text-slate-400">{right}</span>}
+        <header className="sec-title mb-3 flex items-baseline justify-between gap-2">
+          <h2>{title}</h2>
+          {right && <span className="text-[12px] font-normal text-stone-500">{right}</span>}
         </header>
       )}
       {children}
@@ -20,33 +17,27 @@ export function Card({ title, icon, right, children, className = "" }: { title?:
   );
 }
 
-export function Pill({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "white" }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] ${tone === "white" ? "border-slate-200 bg-white/80" : "border-slate-200 bg-slate-50"} text-slate-700`}>
-      {children}
-    </span>
-  );
-}
-
 export const chipIcon = (i: Advice["chips"][number]["icon"]) =>
   i === "train" ? <Train size={14} /> : i === "walk" ? <Footprints size={14} /> : i === "umbrella" ? <Umbrella size={14} /> : <Info size={14} />;
 
 export function SourceBadge({ s }: { s: SourceState }) {
-  const m = { live: ["LIVE", "bg-emerald-50 text-emerald-600"], demo: ["DEMO", "bg-amber-50 text-amber-600"], off: ["未接続", "bg-slate-100 text-slate-400"] }[s];
-  return <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${m[0] === "LIVE" ? m[1] : m[1]}`}>{m[0]}</span>;
+  const m = { live: ["LIVE", "bg-leaf-100 text-leaf-600"], demo: ["DEMO", "bg-gold/15 text-gold-dark"], off: ["未接続", "bg-stone-100 text-stone-400"] }[s];
+  return <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${m[1]}`}>{m[0]}</span>;
 }
 
 export function SpotLink({ s }: { s: Spot }) {
   if (!s.url) return null;
   return (
-    <a href={s.url} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-[13px] font-semibold text-brand-600 active:bg-brand-100">
+    <a href={s.url} target="_blank" rel="noopener noreferrer" className="btn-outline mt-2 w-full px-3 py-2 text-[13px]">
       <ExternalLink size={14} />
       {s.urlLabel}
-      {s.urlHost && <span className="font-normal text-slate-400">（{s.urlHost}）</span>}
+      {s.urlHost && <span className="font-normal text-stone-400">（{s.urlHost}）</span>}
     </a>
   );
 }
 
-export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return <Link href={href}>{children}</Link>;
+export function Pin({ on, onClick, long }: { on: boolean; onClick?: () => void; long?: boolean }) {
+  const cls = `inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] ${on ? "border border-gold bg-[#f5ead0] text-gold-dark" : "border border-dashed border-gold/65 bg-white text-stone-600"}`;
+  const label = on ? (long ? "📌 固定中（タップで解除）" : "📌 固定") : long ? "固定する" : "固定なし";
+  return onClick ? <button onClick={onClick} className={cls}>{label}</button> : <span className={cls}>{label}</span>;
 }

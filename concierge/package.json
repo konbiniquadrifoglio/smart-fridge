@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3100",
     "typecheck": "tsc --noEmit",
-    "test:live": "tsx scripts/mock-live.ts"
+    "test:live": "tsx scripts/mock-live.ts",
+    "test:plan": "tsx scripts/plan-test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -2,8 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body { background: #eef1f7; color: #1a2233; -webkit-tap-highlight-color: transparent; }
-body { min-height: 100dvh; }
+html { font-size: 14px; }
+html, body { background: #F6F5F1; color: #1C1B19; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100dvh; font-size: 15px; font-weight: 600; overscroll-behavior-y: none; }
+button { touch-action: manipulation; font-weight: 600; }
+input, select, textarea { font-family: inherit; font-weight: 600; }
+/* iPhoneは16px未満の入力欄にフォーカスすると画面が拡大されるため、入力欄だけは16px以上にする */
+input, select, textarea { font-size: max(16px, 1em) !important; }
 .safe-top { padding-top: env(safe-area-inset-top); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 .tnum { font-variant-numeric: tabular-nums; }
+
+@layer components {
+  .surface { @apply rounded-xl border border-gold/30 bg-[#fffdfa] shadow-[0_8px_22px_-16px_rgba(40,35,20,.35)]; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-full font-semibold tracking-wider transition active:scale-[.97] disabled:opacity-40; }
+  .btn-primary { @apply btn border-2 border-gold-light bg-leaf-600 text-white active:bg-leaf-700; }
+  .btn-outline { @apply btn border-[1.5px] border-leaf-600/40 bg-white text-leaf-600 active:bg-leaf-50; }
+  .btn-sub { @apply btn border border-gold/50 bg-white text-stone-700; }
+  .sec-title { @apply border-b border-gold/40 pb-2 text-[17px] font-semibold tracking-wide text-[#2d2a24]; }
+  .chip { @apply shrink-0 rounded-full border border-dashed border-gold/60 bg-white px-3 py-1.5 text-[12.5px] text-leaf-600; }
+  .chip-on { @apply shrink-0 rounded-full border border-leaf-600 bg-leaf-600 px-3 py-1.5 text-[12.5px] text-white; }
+  .field { @apply rounded-xl bg-[rgba(60,55,40,.06)] outline-none focus:bg-white focus:shadow-[0_0_0_2px_#B8934A]; }
+  .tag { @apply mr-1 mt-1 inline-block rounded-md bg-[rgba(60,55,40,.07)] px-2 py-px text-[12px] text-stone-600; }
+  .tag-leaf { @apply mr-1 mt-1 inline-block rounded-md bg-leaf-50 px-2 py-px text-[12px] text-leaf-600; }
+  .note-ok { @apply mt-2.5 rounded-xl border border-leaf-100 bg-leaf-50 px-3 py-2 text-[13px] text-leaf-600; }
+  .note-ng { @apply mt-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800; }
+}
+
+/* タップ先のハイライト */
+.hl { background: #f8efd6; box-shadow: 0 0 0 3px #B8934A; border-radius: 12px; }
+.flash { animation: fl .9s ease 3; }
+@keyframes fl { 50% { box-shadow: 0 0 0 8px #B8934A66; background: #f3e2b4; } }
+.spin { display: inline-block; animation: r 1s linear infinite; }
+@keyframes r { to { transform: rotate(360deg); } }
+
+/* 「次にやること」ヒーロー（冷蔵庫アプリのヒーローと同じ黒系カード＋ゴールドの円） */
+.hero { position: relative; overflow: hidden; border-radius: 20px; padding: 18px; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, #2b2926, #1c1b19); box-shadow: 0 10px 26px -14px rgba(0,0,0,.6); }
+.hero::after { content: ""; position: absolute; right: -30px; top: -30px; width: 128px; height: 128px; border-radius: 50%; border: 1px solid rgba(216,191,134,.35); pointer-events: none; }
+.hero-go { background: linear-gradient(135deg, #b91c1c, #7f1d1d); }
+.hero-chip { border-radius: 9999px; border: 1px solid rgba(216,191,134,.4); background: rgba(216,191,134,.15); color: #F3E6C4; padding: 4px 12px; font-size: 13px; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
