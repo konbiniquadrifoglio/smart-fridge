@@ -5,6 +5,7 @@ import { cfg } from "@/lib/env";
 import { hhmm, minutesBetween } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30; // Google・Routes・Places・Gemini を順に呼ぶため（Vercel Hobbyの既定10秒では不足しうる）
 
 const safeEq = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);

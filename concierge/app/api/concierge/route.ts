@@ -3,6 +3,7 @@ import { buildConcierge } from "@/lib/concierge";
 import { sessionRefreshToken } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30; // Google・Routes・Places・Gemini を順に呼ぶため（Vercel Hobbyの既定10秒では不足しうる）
 
 export async function GET(req: NextRequest) {
   const lat = Number(req.nextUrl.searchParams.get("lat"));
