@@ -6,7 +6,7 @@ import { areaName, destinationSpots, groceryStops } from "./places";
 import { planTransit } from "./routes";
 import { listUnpurchased, shoppingConfigured } from "./shopping";
 import { hhmm, minutesBetween } from "./time";
-import type { AgendaItem, Advice, CalEvent, ConciergeData, LatLng, MailSnippet, RoutePlan, ShoppingItem, Sources, Spot } from "./types";
+import type { AgendaItem, ExitGuide, Advice, CalEvent, ConciergeData, LatLng, MailSnippet, RoutePlan, ShoppingItem, Sources, Spot } from "./types";
 import { rainChance } from "./weather";
 
 const settle = async <T>(p: Promise<T>, fallback: T, label: string): Promise<{ v: T; ok: boolean }> => {
@@ -94,7 +94,17 @@ export async function buildConcierge(o: { coords: LatLng; refreshToken?: string 
     const a = aiOf.get(event.id);
     const lastLine = route ? [...route.steps].reverse().find((s) => s.kind !== "walk")?.line : undefined;
     const station = a?.station || route?.destStation;
+    const mk = (x: Omit<AiEvent, "id">, st?: string): ExitGuide | undefined => {
+      const s = x.station || st;
+      if (!s || !x.exit) return undefined;
+      const nm = s.endsWith("駅") ? s : `${s}駅`;
+      const ln = x.line || lastLine;
+      return { station: nm, line: ln, exit: x.exit, headline: `${ln ?? ""}「${nm}」${x.exit}すぐ`, carHint: x.carHint || undefined, walkSteps: x.walkSteps ?? [], walkMinutes: x.walkMinutes, note: x.note || undefined, aiEstimated: true };
+    };
+    const primary = a ? mk(a, station) : undefined;
+    const exits = primary ? [primary, ...(a?.alternatives ?? []).map((x) => mk(x as AiEvent)).filter((x): x is ExitGuide => !!x)] : undefined;
     return {
+      exits,
       event,
       route,
       mailNotes: (a?.mailNotes ?? []).filter(Boolean),

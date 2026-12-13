@@ -67,7 +67,13 @@ export function demoData(): ConciergeData {
           walkSteps: ["丸ノ内線 東京駅で降車（前方3号車付近が改札に近くて便利）", "改札を出て【4a出口（丸の内ビル直結）】へ進む", "エスカレーターを上がると丸ビル地下1階入口です"],
           walkMinutes: 2,
           aiEstimated: true,
+          note: "最短・おすすめ",
         },
+        exits: [
+          { station: "東京駅", line: "丸ノ内線", exit: "4a出口", headline: "丸ノ内線「東京駅」地下中央口・4a出口すぐ", carHint: "前方3号車付近が改札に近くて便利", walkSteps: ["丸ノ内線 東京駅で降車（前方3号車付近が改札に近くて便利）", "改札を出て【4a出口（丸の内ビル直結）】へ進む", "エスカレーターを上がると丸ビル地下1階入口です"], walkMinutes: 2, aiEstimated: true, note: "最短・おすすめ" },
+          { station: "東京駅", line: "丸ノ内線", exit: "丸の内地下南口", headline: "丸ノ内線「東京駅」丸の内地下南口", carHint: "後方1号車付近が南口改札に近い", walkSteps: ["丸ノ内線 東京駅で降車（後方1号車付近）", "南改札を出て丸の内地下南口方面へ", "地下通路を直進し丸の内ビルへ（徒歩3分）"], walkMinutes: 3, aiEstimated: true, note: "混雑時の代替・徒歩+1分" },
+          { station: "大手町駅", line: "丸ノ内線", exit: "B7出口", headline: "丸ノ内線「大手町駅」B7出口", carHint: "中ほど5号車付近が改札に近い", walkSteps: ["丸ノ内線 大手町で降車（東京駅の1つ手前）", "改札を出てB7出口方面へ", "地上に出て丸の内ビルまで徒歩5分"], walkMinutes: 5, aiEstimated: true, note: "1駅手前・徒歩+3分（東京駅が混雑のとき）" },
+        ],
         mailNotes: ["入館証は1F総合受付でQRコード提示（山田様より）"],
         related: { from: "山田様", subject: "【ご案内】本日の打合せ入館について", quote: "丸ビル18F受付にて、自動受付機にQRコードをかざして入館証を発行してください" },
       },

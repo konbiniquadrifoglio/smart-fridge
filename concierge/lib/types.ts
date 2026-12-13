@@ -60,6 +60,7 @@ export interface ExitGuide {
   walkSteps: string[];
   walkMinutes?: number;
   aiEstimated: boolean;
+  note?: string; // 例: 「1駅手前・徒歩+3分」
 }
 
 export interface RelatedMail {
@@ -72,6 +73,7 @@ export interface AgendaItem {
   event: CalEvent;
   route?: RoutePlan;
   exit?: ExitGuide;
+  exits?: ExitGuide[]; // 降車駅・出口の候補（先頭がおすすめ）
   mailNotes: string[];
   related?: RelatedMail;
 }

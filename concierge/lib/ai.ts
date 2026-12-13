@@ -10,6 +10,8 @@ export interface AiEvent {
   carHint?: string;
   walkSteps?: string[];
   walkMinutes?: number;
+  note?: string;
+  alternatives?: Omit<AiEvent, "id" | "alternatives" | "mailNotes" | "mailFrom" | "mailQuote">[];
   mailNotes?: string[];
   mailFrom?: string;
   mailQuote?: string;
@@ -58,10 +60,13 @@ export async function generateInsights(c: Ctx): Promise<AiInsights | null> {
    "id": "予定のid",
    "station": "降車駅名", "line": "降車時の路線", "exit": "目的地に最も近い出口番号(例: 4a出口)",
    "carHint": "改札・出口に近い乗車位置(例: 前方3号車付近)", "walkSteps": ["出口から目的地までの徒歩案内を2〜3ステップ"], "walkMinutes": 2,
+   "note": "このおすすめ案の一言(例: 最短)",
+   "alternatives": [{"station":"別の降車駅または別の出口案","line":"","exit":"","carHint":"","walkSteps":[""],"walkMinutes":3,"note":"違い(例: 1駅手前・徒歩+3分、混雑回避)"}],
    "mailNotes": ["その予定に関係するメールから抽出した入館方法・QR・担当者名などの要点(1行ずつ)"],
    "mailFrom": "関連メールの送信者", "mailQuote": "関連メール本文の該当部分"
  }]
 }
+alternativesには、経路上で現実的な別の降車駅・出口の候補を最大2件入れる(無ければ空配列)。
 注意: 出口番号・乗車位置に確信が持てない場合は exit や carHint を空文字にし、推測で断定しないこと。経路にない事実は書かない。`;
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`, {
     method: "POST",

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, ChevronLeft, Footprints, MapPin, Star, Train, Mail } from "lucide-react";
 import { useConcierge } from "@/components/ConciergeProvider";
@@ -18,6 +18,7 @@ function stepLine(s: RouteStep) {
 function Navi() {
   const { data, now } = useConcierge();
   const q = useSearchParams().get("e");
+  const [pick, setPick] = useState<{ id: string; i: number }>({ id: "", i: 0 });
   if (!data) return <p className="py-24 text-center text-sm text-slate-400">読み込み中…</p>;
   const item = data.agenda.find((a) => a.event.id === (q ?? data.focusEventId) && a.route) ?? data.agenda.find((a) => a.route);
   if (!item?.route) {
@@ -27,7 +28,10 @@ function Navi() {
       </div>
     );
   }
-  const { route: r, event: e, exit } = item;
+  const { route: r, event: e } = item;
+  const options = item.exits?.length ? item.exits : item.exit ? [item.exit] : [];
+  const idx = pick.id === e.id ? Math.min(pick.i, options.length - 1) : 0;
+  const exit = options[idx];
   const left = Date.parse(r.departAt) - now;
   const over = left <= 0;
   const cd = fmtCountdown(left);
@@ -71,10 +75,22 @@ function Navi() {
 
       {exit ? (
         <Card title="駅口＆出口案内" icon={<Train size={18} />} right={exit.aiEstimated ? "AI推定・現地表示を優先" : undefined}>
+          {options.length > 1 && (
+            <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="降車駅・出口の候補">
+              {options.map((o, i) => (
+                <button key={i} role="tab" aria-selected={i === idx} onClick={() => setPick({ id: e.id, i })}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-left text-[12px] ${i === idx ? "border-brand-500 bg-brand-500 text-white" : "border-slate-200 bg-white text-slate-600"}`}>
+                  <b>{o.station.replace(/駅$/, "")}・{o.exit}</b>
+                  {i === 0 && <span className="ml-1 opacity-80">★</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          {exit.note && <p className="mb-2 text-[12px] font-semibold text-amber-700">💡 {exit.note}</p>}
           <StationMap name={exit.station} />
           <h3 className="mb-2 mt-3 flex items-start gap-2 text-[14.5px] font-bold text-ink">
             <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[10px] text-white">M</span>
-            {exit.station}（{exit.line}）→【{exit.exit}】{r.destLabel}直結
+            {exit.station}（{exit.line}）→【{exit.exit}】{r.destLabel}{(exit.walkMinutes ?? 0) <= 2 ? "直結" : `まで徒歩${exit.walkMinutes}分`}
           </h3>
           <div className="flex gap-3">
             <ol className="flex-1 list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-slate-700">
