@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { useUi } from "./Toasts";
 import { daysLeft, expiryLabel, formatYMD, levelOf } from "@/lib/dates";
 import { STORAGES, type InventoryItem, type Storage } from "@/lib/types";
+import { matchesQuery } from "@/lib/search";
 import { fmtQty, qtyMax, qtyStep } from "@/lib/qty";
 import { Refrigerator } from "./Pict";
 import { FoodIcon } from "./FoodIcon";
@@ -40,7 +41,7 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
     () =>
       data.inventory
         // 検索中は、冷蔵庫・冷凍庫・常温のすべてから探す
-        .filter((i) => (query ? i.name.toLowerCase().includes(query) : tab === "all" || i.storage === tab))
+        .filter((i) => (query ? matchesQuery(i.name, query) : tab === "all" || i.storage === tab))
         .filter((i) => !(topNear && daysLeft(i.expiresOn) <= 3))
         .sort(byDate),
     [data.inventory, tab, query, topNear]
