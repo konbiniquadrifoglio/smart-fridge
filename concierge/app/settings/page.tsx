@@ -65,6 +65,7 @@ export default function Settings() {
               </li>
             ))}
           </ul>
+          {data?.stats && data.sources.calendar === "live" && <p className="mt-3 text-[12px] text-slate-500">読み取り: カレンダー{data.stats.calendars}件 / 今日の予定{data.stats.events}件 / メール{data.stats.mails}件</p>}
           <p className="mt-3 text-[11.5px] leading-relaxed text-slate-400">DEMO = 固定のサンプル / LIVE = 実データ / 未接続 = 環境変数が未設定か取得失敗。詳細は SETUP.md を参照。</p>
         </Card>
         <Card title="ホーム画面に追加（PWA）">

@@ -19,6 +19,8 @@ export interface CalEvent {
   allDay: boolean;
   location?: string;
   description?: string;
+  meetUrl?: string;
+  calendar?: string;
 }
 
 export interface MailSnippet {
@@ -26,6 +28,7 @@ export interface MailSnippet {
   subject: string;
   from: string;
   snippet: string;
+  body?: string;
   date: string;
 }
 
@@ -119,4 +122,5 @@ export interface ConciergeData {
   shopping: ShoppingItem[];
   shoppingHint?: string;
   focusEventId?: string;
+  stats?: { events: number; mails: number; calendars: number };
 }

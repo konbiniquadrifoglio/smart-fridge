@@ -5,6 +5,7 @@ import { fetchRecentMails, fetchTodayEvents, refreshAccessToken } from "./google
 import { areaName, destinationSpots, groceryStops } from "./places";
 import { planTransit } from "./routes";
 import { listUnpurchased, shoppingConfigured } from "./shopping";
+import { rankMails, ruleBasedMail } from "./mail";
 import { hhmm, minutesBetween } from "./time";
 import type { AgendaItem, ExitGuide, Advice, CalEvent, ConciergeData, LatLng, MailSnippet, RoutePlan, ShoppingItem, Sources, Spot } from "./types";
 import { rainChance } from "./weather";
@@ -42,12 +43,14 @@ export async function buildConcierge(o: { coords: LatLng; refreshToken?: string 
   const token = await refreshAccessToken(o.refreshToken!);
 
   const [ev, ml, sh, area, rain] = await Promise.all([
-    settle(fetchTodayEvents(token, now), [] as CalEvent[], "calendar"),
+    settle(fetchTodayEvents(token, now), { events: [] as CalEvent[], calendars: 0 }, "calendar"),
     settle(fetchRecentMails(token), [] as MailSnippet[], "gmail"),
     shoppingConfigured() ? settle(listUnpurchased(), [] as ShoppingItem[], "supabase") : Promise.resolve({ v: [] as ShoppingItem[], ok: false }),
     c.mapsKey ? settle(areaName(o.coords), "現在地", "geocode") : Promise.resolve({ v: "現在地", ok: false }),
     settle(rainChance(o.coords.lat, o.coords.lng), null, "weather"),
   ]);
+  const events = ev.v.events;
+  const mails = rankMails(ml.v, events, 15);
   sources.calendar = ev.ok ? "live" : "off";
   sources.gmail = ml.ok ? "live" : "off";
   sources.shopping = sh.ok ? "live" : "off";
@@ -55,8 +58,8 @@ export async function buildConcierge(o: { coords: LatLng; refreshToken?: string 
   sources.weather = rain.ok && rain.v != null ? "live" : "off";
 
   // 経路: これから始まる場所付きの予定を最大2件
-  const upcoming = ev.v.filter((e) => !e.allDay && +new Date(e.end) > +now);
-  const targets = upcoming.filter((e) => e.location && +new Date(e.start) > +now).slice(0, 2);
+  const upcoming = events.filter((e) => !e.allDay && +new Date(e.end) > +now);
+  const targets = upcoming.filter((e) => e.location && !/^https?:\/\//.test(e.location) && +new Date(e.start) > +now).slice(0, 2);
   const routes = await Promise.all(targets.map((e) => settle(planTransit(o.coords, e.location!, new Date(e.start), area.v.split("・").pop() ?? "現在地"), null as RoutePlan | null, "routes")));
   const routeOf = new Map<string, RoutePlan>();
   targets.forEach((e, i) => routes[i].v && routeOf.set(e.id, routes[i].v!));
@@ -82,14 +85,14 @@ export async function buildConcierge(o: { coords: LatLng; refreshToken?: string 
   // Geminiで統合
   let ai: AiInsights | null = null;
   try {
-    ai = await generateInsights({ now, area: area.v, events: upcoming.slice(0, 5).map((e) => ({ event: e, route: routeOf.get(e.id) })), mails: ml.v, shopping: sh.v, rain: rain.v });
+    ai = await generateInsights({ now, area: area.v, events: upcoming.slice(0, 5).map((e) => ({ event: e, route: routeOf.get(e.id) })), mails, shopping: sh.v, rain: rain.v });
     sources.ai = ai ? "live" : "off";
   } catch (e) {
     console.error("[concierge] gemini failed:", (e as Error).message);
   }
   const aiOf = new Map<string, AiEvent>((ai?.events ?? []).map((x) => [x.id, x]));
 
-  const agenda: AgendaItem[] = ev.v.map((event) => {
+  const agenda: AgendaItem[] = events.map((event) => {
     const route = routeOf.get(event.id);
     const a = aiOf.get(event.id);
     const lastLine = route ? [...route.steps].reverse().find((s) => s.kind !== "walk")?.line : undefined;
@@ -107,8 +110,7 @@ export async function buildConcierge(o: { coords: LatLng; refreshToken?: string 
       exits,
       event,
       route,
-      mailNotes: (a?.mailNotes ?? []).filter(Boolean),
-      related: a?.mailQuote ? { from: a.mailFrom || "メール", subject: "", quote: a.mailQuote } : undefined,
+      ...mailInfo(event, a, mails),
       exit:
         station && a?.exit
           ? {
@@ -137,6 +139,7 @@ export async function buildConcierge(o: { coords: LatLng; refreshToken?: string 
     shopping: sh.v,
     shoppingHint: spots.find((s) => s.group === "home") ? `※帰宅ルート上の「${spots.find((s) => s.group === "home")!.name}」で立ち寄り推奨` : undefined,
     focusEventId: first?.id,
+    stats: { events: events.length, mails: mails.length, calendars: ev.v.calendars },
   };
 }
 
@@ -160,4 +163,12 @@ function buildAdvice(a: { now: Date; first?: CalEvent; firstRoute?: RoutePlan; a
     chips: umbrella ? [{ icon: "umbrella", text: `降水確率${a.rain}%` }] : [],
     umbrella,
   };
+}
+
+/** メール由来のメモ: Geminiの抽出を優先し、無ければルールベースで補う */
+function mailInfo(event: CalEvent, a: AiEvent | undefined, mails: MailSnippet[]): Pick<AgendaItem, "mailNotes" | "related"> {
+  const notes = (a?.mailNotes ?? []).filter(Boolean);
+  if (notes.length) return { mailNotes: notes, related: a?.mailQuote ? { from: a.mailFrom || "メール", subject: "", quote: a.mailQuote } : undefined };
+  const r = ruleBasedMail(event, mails);
+  return { mailNotes: r.notes, related: r.related };
 }

@@ -50,7 +50,7 @@ export async function generateInsights(c: Ctx): Promise<AiInsights | null> {
 現在時刻: ${hhmm(c.now)} / 現在地: ${c.area}
 降水確率(今後3時間の最大): ${c.rain ?? "不明"}%
 予定と経路: ${JSON.stringify(ev)}
-直近メール(件名/本文スニペット): ${JSON.stringify(c.mails.map((m) => ({ from: m.from, subject: m.subject, snippet: m.snippet.slice(0, 160) })))}
+直近メール(件名/本文): ${JSON.stringify(c.mails.map((m) => ({ from: m.from, subject: m.subject, text: (m.body || m.snippet).slice(0, 500) })))}
 買い物リスト(未購入): ${c.shopping.map((s) => s.name).join("、") || "なし"}
 
 出力JSONの形式:
