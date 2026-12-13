@@ -6,7 +6,8 @@ import { AlertTriangle, ChevronRight, Footprints, MapPin, Train } from "lucide-r
 import { useConcierge } from "./ConciergeProvider";
 import { usePlan } from "./PlanProvider";
 import { Card, Pin, SpotLink } from "./ui";
-import { ChatCard, HomeByCard, mapUrl, NextCard, Timeline } from "./plan-ui";
+import { ChatCard, HomeByCard, LiveTimeline, mapUrl, NextCard, Timeline } from "./plan-ui";
+import { layout } from "@/lib/livePlan";
 import { ExitMap, StationMap } from "./Maps";
 import { hm, sched } from "@/lib/planner";
 import { CATS, DEMO_MAILS, SPOTS, type Spot0 } from "@/lib/scenario";
@@ -21,7 +22,7 @@ const HREF: Record<string, string> = { navi: "/navi", calendar: "/calendar", mai
 
 export function HomeTab() {
   const { data, error, loading, now } = useConcierge();
-  const { demo, plan } = usePlan();
+  const { demo, plan, live, lctx, pinned: isPin, homeAt, homeBy } = usePlan();
   const [open, setOpen] = useState<Set<string>>(new Set());
   if (!data) return error ? <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : <Loading />;
   const un = data.shopping.filter((s) => !s.done);
@@ -36,10 +37,10 @@ export function HomeTab() {
         shopping: un.length ? `未購入 ${un.length}件: ${un.map((s) => s.name).join("・")}` : "すべて購入済み 🎉",
       }
     : {
-        navi: data.advice.leaveAt ? `${hhmm(data.advice.leaveAt)} に出発 ／ ${data.advice.eventTitle ?? ""}` : data.advice.eventTitle ? `次の予定: ${data.advice.eventTitle}` : "今日はこのあと予定なし",
-        calendar: `今日${data.agenda.length}件`,
+        navi: `${data.advice.leaveAt ? `${hhmm(data.advice.leaveAt)} に出発 ／ ` : data.advice.eventTitle ? `次の予定: ${data.advice.eventTitle} ／ ` : ""}帰宅の目安 ${hm(homeAt)}${homeBy != null ? `（希望 ${hm(homeBy)}）` : ""}`,
+        calendar: `今日${data.agenda.length}件 ・ 📌固定 ${lctx.evts.filter((e) => isPin(e.id)).length}件`,
         mail: `予定に関連 ${data.agenda.filter((a) => a.mailNotes.length).length}件`,
-        spots: data.spots.length ? `おすすめ ${data.spots.length}件（${data.spots[0].name}ほか）` : "おすすめスポットなし",
+        spots: live.plays.length ? `遊び先 ${live.plays.length}件: ${live.plays.map((p) => p.n).join("・")}` : data.spots.length ? `おすすめ ${data.spots.length}件（${data.spots[0].name}ほか）` : "おすすめスポットなし",
         shopping: un.length ? `未購入 ${un.length}件: ${un.map((s) => s.name).join("・")}` : "すべて購入済み 🎉",
       };
   const detail: Record<string, string[]> = demo
@@ -54,7 +55,7 @@ export function HomeTab() {
         navi: data.agenda.filter((a) => a.route).map((a) => `${hhmm(a.route!.departAt)} 出発 → ${hhmm(a.event.start)} ${a.event.title}`),
         calendar: data.agenda.map((a) => `${a.event.allDay ? "終日" : hhmm(a.event.start)} ${a.event.title}`),
         mail: data.agenda.flatMap((a) => a.mailNotes),
-        spots: data.spots.map((s) => s.name),
+        spots: live.plays.length ? live.plays.map((p, i) => `${i + 1}. ${p.n}（滞在${p.stay}分）`) : data.spots.map((s) => s.name),
         shopping: data.shopping.map((s) => `${s.done ? "✅" : "⬜"} ${s.name}`),
       };
   void now; void loading;
@@ -63,7 +64,7 @@ export function HomeTab() {
   return (
     <>
       <NextCard />
-      {demo && <ChatCard />}
+      <ChatCard />
       <div className="mt-3 flex justify-end"><button onClick={() => setOpen(all ? new Set() : new Set(ROWS.map((r) => r[0])))} className="border-b border-dashed border-gold text-[12px] text-leaf-500">{all ? "すべて閉じる" : "すべて開く"}</button></div>
       <div className="surface mt-1.5 overflow-hidden">
         {ROWS.map(([k, ic, t]) => {
@@ -94,7 +95,6 @@ export function NaviTab() {
   const { demo, banner, closeBanner } = usePlan();
   const { data } = useConcierge();
   if (!data) return <Loading />;
-  if (!demo) return <Suspense fallback={null}><LiveNavi /></Suspense>;
   return (
     <div className="space-y-4">
       {banner && (
@@ -105,7 +105,12 @@ export function NaviTab() {
       )}
       <NextCard />
       <HomeByCard />
-      <Card title="今日の流れ" right="お店はタップで変更"><Timeline /></Card>
+      {demo ? <Card title="今日の流れ" right="お店はタップで変更"><Timeline /></Card> : (
+        <>
+          <Card title="今日の流れ" right="Googleカレンダー"><LiveTimeline /></Card>
+          <Suspense fallback={null}><LiveNavi /></Suspense>
+        </>
+      )}
     </div>
   );
 }
@@ -130,7 +135,6 @@ function LiveNavi() {
   const t = Math.max(0, Math.floor(left / 1000));
   return (
     <div className="space-y-4">
-      <NextCard />
       <section className={`rounded-xl border-2 p-4 ${over ? "border-red-300 bg-red-50" : urgent ? "border-orange-300 bg-orange-50" : "border-gold/50 bg-[#fbf6e9]"}`}>
         <h2 className="flex items-center gap-1.5 text-[14px]"><AlertTriangle size={16} className="text-gold" />出発リミットカウントダウン</h2>
         {over ? <p className="my-3 text-center text-[22px] text-red-600">出発時刻を過ぎました</p> : (
@@ -158,20 +162,34 @@ function LiveNavi() {
 
 // ───────── 予定
 export function CalendarTab() {
-  const { demo, plan, togglePin, msg } = usePlan();
+  const { demo, plan, togglePin, msg, live, lctx, pinned } = usePlan();
   const { data } = useConcierge();
   if (!data) return <Loading />;
   if (!demo) {
+    const L = layout(lctx, live);
+    const mm = msg?.where === "cal" ? msg : null;
+    const plays = L.items.filter((x) => x.ty === "play");
     return (
-      <Card title="今日の予定" right="Googleカレンダー">
-        {data.agenda.length === 0 && <p className="text-[13px] font-normal text-stone-500">今日の予定はありません。</p>}
-        {data.agenda.map((a) => (
-          <div key={a.event.id} className="flex gap-3 border-b border-gold/20 py-3 last:border-0">
-            <div className="tnum w-14 shrink-0 text-[15px]">{a.event.allDay ? "終日" : hhmm(a.event.start)}{!a.event.allDay && <small className="block text-[11px] font-normal text-stone-500">〜{hhmm(a.event.end)}</small>}</div>
-            <div className="min-w-0"><b className="text-[15px]">{a.event.title}</b>{a.event.location && <p className="text-[12.5px] font-normal text-stone-500">場所: {a.event.location}</p>}{a.route && <Link href={`/navi?e=${encodeURIComponent(a.event.id)}`} className="tag-leaf">乗車プランを見る ›</Link>}</div>
-          </div>
-        ))}
-      </Card>
+      <>
+        <Card title="今日の予定" right="Googleカレンダー">
+          {data.agenda.length === 0 && <p className="text-[13px] font-normal text-stone-500">今日の予定はありません。</p>}
+          {data.agenda.map((a) => {
+            const timed = !a.event.allDay && lctx.evts.some((e) => e.id === a.event.id);
+            return (
+              <div key={a.event.id} data-hl={"ev-" + a.event.id} className="flex gap-3 border-b border-gold/20 py-3 last:border-0">
+                <div className="tnum w-14 shrink-0 text-[15px]">{a.event.allDay ? "終日" : hhmm(a.event.start)}{!a.event.allDay && <small className="block text-[11px] font-normal text-stone-500">〜{hhmm(a.event.end)}</small>}</div>
+                <div className="min-w-0"><b className="text-[15px]">{a.event.title}</b>{a.event.location && <p className="text-[12.5px] font-normal text-stone-500">場所: {a.event.location}</p>}
+                  <div className="mt-1 flex flex-wrap items-center gap-2">{timed && <Pin on={pinned(a.event.id)} long onClick={() => togglePin(a.event.id)} />}{a.route && <Link href={`/navi?e=${encodeURIComponent(a.event.id)}`} className="rounded-md bg-leaf-100 px-2 text-[11px] text-leaf-600">乗車プランを見る ›</Link>}</div></div>
+              </div>
+            );
+          })}
+          {plays.map((x) => x.ty === "play" && (
+            <div key={x.k} className="flex gap-3 border-t border-gold/20 py-3"><div className="tnum w-14 shrink-0 text-[15px]">{hm(x.t)}<small className="block text-[11px] font-normal text-stone-500">追加</small></div><div><b className="text-[15px]">{x.p.n}で遊ぶ</b><p className="text-[12.5px] font-normal text-stone-500">滞在{x.p.stay}分（スポットから追加）</p></div></div>
+          ))}
+          {mm && <div className={mm.ok ? "note-ok" : "note-ng"}>{mm.text}</div>}
+        </Card>
+        <p className="mt-2 text-[12px] font-normal text-stone-500">📌 固定した予定は動かさず、その隙間に遊び先を入れます。固定なしの予定は、時間が足りないときに早めの切り上げ・見送りの想定で調整します（カレンダー自体は変更しません）。</p>
+      </>
     );
   }
   const S = sched(plan);
@@ -252,8 +270,8 @@ export function ShoppingTab() {
 // ───────── スポット
 interface Cand { n: string; how: string; stay: number; d: string; c?: string }
 function SpotItem({ x, st, ai, sample }: { x: Cand; st: string; ai?: boolean; sample?: boolean }) {
-  const { plan, addSpot, dropSpot, msg } = usePlan();
-  const idx = plan.plays.findIndex((p) => p.n === x.n);
+  const { demo, plan, live, addSpot, dropSpot, msg } = usePlan();
+  const idx = (demo ? plan.plays : live.plays).findIndex((p) => p.n === x.n);
   const m = msg?.where === "spot" && msg.n === x.n && !msg.ok ? msg : null;
   return (
     <div className="mt-2.5 rounded-xl border border-gold/30 bg-white p-3">
@@ -280,23 +298,11 @@ export function SpotsTab() {
   const [err, setErr] = useState("");
   const [aiOk, setAiOk] = useState(true);
   if (!data) return <Loading />;
-  if (!demo) {
-    const dest = data.spots.filter((s) => s.group === "destination"), home = data.spots.filter((s) => s.group === "home");
-    const Sp = ({ s }: { s: Spot }) => <div className="mt-2.5 rounded-xl border border-gold/30 bg-white p-3"><b className="text-[14.5px]">{s.label && <span className="mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full bg-leaf-600 text-[11px] text-white">{s.label}</span>}{s.name}</b><p className="text-[12.5px] font-normal text-stone-500">{s.note}</p><SpotLink s={s} /></div>;
-    return (
-      <Card title="立ち寄りおすすめ＆予約" right="Places API">
-        {data.spots.length === 0 && <p className="text-[13px] font-normal text-stone-500">おすすめスポットはありません。</p>}
-        {dest.length > 0 && <p className="text-[13px]">周辺のおすすめスポット</p>}{dest.map((s) => <Sp key={s.id} s={s} />)}
-        {home.length > 0 && <p className="mt-4 text-[13px]">帰り道の買い物スポット</p>}{home.map((s) => <Sp key={s.id} s={s} />)}
-      </Card>
-    );
-  }
-  const list: Spot0[] = (SPOTS[stn] || []).filter((x) => cat === "すべて" || x.c === cat);
   const search = async (text: string) => {
     text = text.trim(); if (!text || busy) return;
     setBusy(true); setErr(""); setRes(null);
     try {
-      const r = await fetch("/api/spots/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ station: stn, q: text }) });
+      const r = await fetch("/api/spots/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(demo ? { station: stn, q: text } : { place: data.area, q: text }) });
       const j = (await r.json()) as { available: boolean; items: Cand[] };
       if (!j.available) { setAiOk(false); setErr("AI検索は、サーバーに GEMINI_API_KEY を設定すると使えます。"); }
       else if (!j.items.length) setErr("見つかりませんでした。言い方を変えてみてください。");
@@ -304,15 +310,34 @@ export function SpotsTab() {
     } catch { setErr("検索に失敗しました。通信を確認してください。"); }
     setBusy(false);
   };
+  const place = demo ? stn : data.area;
+  const searchCard = (
+    <Card title="観光地・スポットを探す" right={aiOk ? "AIが提案" : ""}>
+      <form onSubmit={(e) => { e.preventDefault(); void search(q); }} className="flex gap-2"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`例: ${demo ? stn : "この近く"}で遊べる観光地を検索して`} enterKeyHint="search" className="field min-w-0 flex-1 px-3 py-2.5" /><button disabled={busy} className="btn-primary px-5">検索</button></form>
+      <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto">{[["観光地を検索して", "観光地を検索して"], ["雨でも楽しめる場所", "雨でも楽しめる"], ["1時間で回れる散歩スポット", "1時間で散歩"], ["子どもと遊べる場所", "子連れ向け"]].map(([v, l]) => <button key={v} onClick={() => { setQ(v); void search(v); }} className="chip">{l}</button>)}</div>
+      {busy && <p className="py-3 text-center text-[13px] font-normal text-stone-500"><span className="spin">⟳</span> 「{place}」周辺を調べています…</p>}
+      {err && <p className="py-3 text-center text-[13px] font-normal text-stone-500">{err}</p>}
+      {res && <><p className="mt-3.5 text-[13px]">検索結果（{res.q}）<button onClick={() => setRes(null)} className="btn-sub ml-1.5 px-2.5 py-0.5 text-[12px]">閉じる</button></p>{res.items.map((x) => <SpotItem key={x.n} x={x} st={demo ? stn : ""} ai />)}<p className="mt-2 text-[12px] font-normal text-stone-500">AIの提案です。営業日・料金・混雑は公式サイトで確認してください。</p></>}
+    </Card>
+  );
+  if (!demo) {
+    const dest = data.spots.filter((s) => s.group === "destination"), home = data.spots.filter((s) => s.group === "home");
+    const Sp = ({ s }: { s: Spot }) => <div><SpotItem x={{ n: s.name, how: s.note, stay: s.kind === "cafe" ? 40 : s.kind === "coworking" ? 60 : 15, d: "" }} st="" /><SpotLink s={s} /></div>;
+    return (
+      <>
+        {searchCard}
+        <Card title="立ち寄りおすすめ＆予約" right="Places API" className="mt-4">
+          {data.spots.length === 0 && <p className="text-[13px] font-normal text-stone-500">おすすめスポットはありません。</p>}
+          {dest.length > 0 && <p className="text-[13px]">周辺のおすすめスポット</p>}{dest.map((s) => <Sp key={s.id} s={s} />)}
+          {home.length > 0 && <p className="mt-4 text-[13px]">帰り道の買い物スポット</p>}{home.map((s) => <Sp key={s.id} s={s} />)}
+        </Card>
+      </>
+    );
+  }
+  const list: Spot0[] = (SPOTS[stn] || []).filter((x) => cat === "すべて" || x.c === cat);
   return (
     <>
-      <Card title="観光地・スポットを探す" right={aiOk ? "AIが提案" : ""}>
-        <form onSubmit={(e) => { e.preventDefault(); void search(q); }} className="flex gap-2"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`例: ${stn}で遊べる観光地を検索して`} enterKeyHint="search" className="field min-w-0 flex-1 px-3 py-2.5" /><button disabled={busy} className="btn-primary px-5">検索</button></form>
-        <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto">{[["観光地を検索して", "観光地を検索して"], ["雨でも楽しめる場所", "雨でも楽しめる"], ["1時間で回れる散歩スポット", "1時間で散歩"], ["子どもと遊べる場所", "子連れ向け"]].map(([v, l]) => <button key={v} onClick={() => { setQ(v); void search(v); }} className="chip">{l}</button>)}</div>
-        {busy && <p className="py-3 text-center text-[13px] font-normal text-stone-500"><span className="spin">⟳</span> 「{stn}駅」周辺を調べています…</p>}
-        {err && <p className="py-3 text-center text-[13px] font-normal text-stone-500">{err}</p>}
-        {res && <><p className="mt-3.5 text-[13px]">検索結果（{res.q}）<button onClick={() => setRes(null)} className="btn-sub ml-1.5 px-2.5 py-0.5 text-[12px]">閉じる</button></p>{res.items.map((x) => <SpotItem key={x.n} x={x} st={stn} ai />)}<p className="mt-2 text-[12px] font-normal text-stone-500">AIの提案です。営業日・料金・混雑は公式サイトで確認してください。</p></>}
-      </Card>
+      {searchCard}
       <Card title="駅の周辺" right={`${stn}駅`} className="mt-4">
         <div className="no-scrollbar flex gap-2 overflow-x-auto">{Object.keys(SPOTS).map((k) => <button key={k} onClick={() => { setStn(k); setRes(null); }} className={k === stn ? "chip-on" : "chip"}>{k}駅</button>)}</div>
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">{CATS.map((k) => <button key={k} onClick={() => setCat(k)} className={k === cat ? "chip-on" : "chip"}>{k}</button>)}</div>

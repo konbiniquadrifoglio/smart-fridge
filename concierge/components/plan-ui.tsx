@@ -5,10 +5,11 @@ import { usePlan } from "./PlanProvider";
 import { useConcierge } from "./ConciergeProvider";
 import { Card, Pin } from "./ui";
 import { flow, hm, sched, type Flow } from "@/lib/planner";
+import { layout } from "@/lib/livePlan";
 import { hhmm } from "@/lib/time";
 import { CAL_LUNCH, DEST_ST, HOME_ST, LUNCH } from "@/lib/scenario";
 
-export const mapUrl = (n: string, st: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${n} ${st}駅`)}`;
+export const mapUrl = (n: string, st: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st ? `${n} ${st}駅` : n)}`;
 
 /** ① 次にやること（タップで該当タブへ移動してハイライト） */
 export function NextCard() {
@@ -78,17 +79,16 @@ export function ChatCard() {
 
 /** ③ 帰宅の希望（時刻に合わせて自動で再編成） */
 export function HomeByCard() {
-  const { plan, changeHomeBy, msg } = usePlan();
-  const S = sched(plan);
+  const { homeBy, homeAt, changeHomeBy, msg, demo } = usePlan();
   const m = msg?.where === "hb" ? msg : null;
   return (
-    <Card hl="hb" title="🏠 帰宅の希望" right={plan.homeBy == null ? "指定なし" : `${hm(plan.homeBy)} までに`}>
+    <Card hl="hb" title="🏠 帰宅の希望" right={homeBy == null ? "指定なし" : `${hm(homeBy)} までに`}>
       <div className="flex flex-wrap gap-2">
         <button onClick={() => changeHomeBy(-30)} className="btn-sub px-3.5 py-1.5 text-[13px]">−30分</button>
         <button onClick={() => changeHomeBy(30)} className="btn-sub px-3.5 py-1.5 text-[13px]">＋30分</button>
-        {plan.homeBy == null ? <button onClick={() => changeHomeBy("set")} className="btn-outline px-3.5 py-1.5 text-[13px]">希望を設定</button> : <button onClick={() => changeHomeBy("clear")} className="btn-sub px-3.5 py-1.5 text-[13px]">解除</button>}
+        {homeBy == null ? <button onClick={() => changeHomeBy("set")} className="btn-outline px-3.5 py-1.5 text-[13px]">希望を設定</button> : <button onClick={() => changeHomeBy("clear")} className="btn-sub px-3.5 py-1.5 text-[13px]">解除</button>}
       </div>
-      <p className="mt-2 text-[12px] font-normal text-stone-500">今の帰宅予定 {hm(S.home)}{plan.homeBy != null ? `（希望まで あと${plan.homeBy - S.home}分）` : ""} ・ 希望に合わせてルートを自動で再編成します</p>
+      <p className="mt-2 text-[12px] font-normal text-stone-500">今の帰宅予定 {hm(homeAt)}{demo ? "" : " 頃（目安）"}{homeBy != null ? `（希望まで あと${homeBy - homeAt}分）` : ""} ・ 希望に合わせて{demo ? "ルート" : "予定"}を自動で再編成します</p>
       {m && <div className={m.ok ? "note-ok" : "note-ng"}>{m.text}</div>}
     </Card>
   );
@@ -133,5 +133,49 @@ export function Timeline() {
         );
       })}
     </ul>
+  );
+}
+
+/** Googleカレンダー連携中の「今日の流れ」: 実際の予定と、予定の隙間に入れた遊び先 */
+export function LiveTimeline() {
+  const { lctx, live, clock, togglePin, dropSpot, pinned } = usePlan();
+  const L = layout(lctx, live);
+  if (!L.items.length) return <p className="py-3 text-center text-[13px] font-normal text-stone-500">今日はこのあと予定がありません。スポットから遊び先を追加できます。</p>;
+  const nextT = L.items.find((x) => x.t > clock)?.t;
+  return (
+    <>
+      <ul>
+        {L.items.map((x, i) => {
+          const past = x.t <= clock && x.t !== nextT, cur = x.t === nextT;
+          const dot = x.ty === "ev" ? "border-gold bg-gold" : x.ty === "play" ? "border-leaf-500 bg-leaf-100" : "border-leaf-600";
+          return (
+            <li key={x.k} data-hl={x.k} className={`-mx-1.5 flex gap-3 rounded-xl px-1.5 ${past ? "opacity-40" : ""}`}>
+              <div className="flex w-3.5 shrink-0 flex-col items-center"><div className={`mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full border-[3px] bg-white ${dot} ${cur ? "!bg-leaf-500 shadow-[0_0_0_5px_rgba(31,107,85,.25)]" : ""}`} /><div className="my-0.5 min-h-[14px] w-0.5 flex-1 bg-gold-light" /></div>
+              <div className="min-w-0 flex-1 pb-2.5">
+                {x.ty === "leave" ? (
+                  <div className="flex items-baseline justify-between gap-2"><b className="text-[15px] font-semibold">🚶 出発（{x.ev.title}へ）</b><span className="tnum text-[19px] font-semibold">{hm(x.t)}<small className="ml-0.5 text-[12px] font-normal text-stone-500">発</small></span></div>
+                ) : x.ty === "play" ? (
+                  <>
+                    <div className="flex items-baseline justify-between gap-2"><b className="text-[16px] font-semibold">{x.p.n}<i className="ml-1.5 text-[13px] font-normal not-italic text-stone-500">遊ぶ</i></b><span className="tnum whitespace-nowrap text-[19px] font-semibold">{hm(x.t)}<small className="ml-0.5 text-[12px] font-normal text-stone-500">着</small></span></div>
+                    <span className="tag">滞在の目安 {x.p.stay}分（〜{hm(x.end)}）</span>
+                    <div className="mt-2 flex flex-wrap gap-2"><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.p.n)}`} target="_blank" rel="noopener noreferrer" className="btn-outline px-3.5 py-1.5 text-[13px]">🗺 地図で見る</a><button onClick={() => dropSpot(x.i)} className="btn-sub px-3.5 py-1.5 text-[13px]">予定から外す</button></div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-baseline justify-between gap-2"><b className={`text-[16px] font-semibold ${x.skipped ? "line-through" : ""}`}>{x.ev.title}</b><span className="tnum whitespace-nowrap text-[19px] font-semibold">{hm(x.t)}</span></div>
+                    {x.ev.location && <span className="tag">{x.ev.location}</span>}
+                    <span className="tag">〜{hm(x.end)}{x.trimmed > 0 ? `（${x.trimmed}分早く切り上げる想定）` : ""}</span>
+                    {x.skipped && <span className="tag">見送りの想定</span>}
+                    <div className="mt-1"><Pin on={pinned(x.ev.id)} long onClick={() => togglePin(x.ev.id)} /></div>
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
+        <li data-hl="home2" className="-mx-1.5 flex gap-3 rounded-xl px-1.5"><div className="flex w-3.5 shrink-0 flex-col items-center"><div className="mt-1.5 h-3.5 w-3.5 rounded-full border-[3px] border-stone-400 bg-white" /></div><div className="flex flex-1 items-baseline justify-between gap-2 pb-1"><b className="text-[16px] font-semibold">自宅<i className="ml-1.5 text-[13px] font-normal not-italic text-stone-500">帰宅（目安）</i></b><span className="tnum text-[19px] font-semibold">{hm(L.homeAt)}<small className="ml-0.5 text-[12px] font-normal text-stone-500">着</small></span></div></li>
+      </ul>
+      <p className="mt-2 text-[12px] font-normal text-stone-500">予定どうしの移動時間は含まれません。帰宅は「最後の予定の終了＋家までの所要（目安）」で計算しています。</p>
+    </>
   );
 }

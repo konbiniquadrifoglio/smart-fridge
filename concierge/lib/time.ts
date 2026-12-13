@@ -16,3 +16,8 @@ export function addMin(iso: string | number | Date, m: number): string {
 export function minutesBetween(a: string | number | Date, b: string | number | Date): number {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 }
+/** JSTの「その日の0時からの分」 */
+export function jstMin(v: string | number | Date): number {
+  const [h, m] = hhmm(v).split(":").map(Number);
+  return h * 60 + m;
+}
