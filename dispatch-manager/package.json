@@ -8,6 +8,7 @@
     "start": "next start -p 3200",
     "dev:demo": "NEXT_PUBLIC_DEMO=1 next dev -p 3200",
     "build:demo": "NEXT_PUBLIC_DEMO=1 next build",
+    "build:static": "node scripts/build-static.mjs",
     "typecheck": "tsc --noEmit",
     "gen:icons": "node scripts/gen-icons.mjs"
   },
@@ -29,6 +30,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.7.1",
+    "esbuild": "^0.28.2",
     "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3"

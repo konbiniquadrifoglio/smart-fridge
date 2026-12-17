@@ -32,3 +32,8 @@ npm run dev:demo      # 開発サーバー
 npm run build:demo && NEXT_PUBLIC_DEMO=1 npm start   # 本番ビルドで確認
 ```
 ホスティングする場合は、ビルド時に `NEXT_PUBLIC_DEMO=1` を設定してください（Supabase の環境変数が設定されていてもデモ中は無視されます）。
+
+## 静的デモ（URLを開くだけ・サーバー不要）
+`npm run build:static` で `../docs/dispatch/index.html`（1枚HTML＋PWAアイコン）を生成します。
+GitHub Pages（Settings → Pages → `main` の `/docs`）で `https://<ユーザー名>.github.io/smart-fridge/dispatch/` として公開でき、
+iPhone では共有 →「ホーム画面に追加」でフルスクリーン起動できます。デモモード（サンプルデータ＋擬似AI）で動作します。

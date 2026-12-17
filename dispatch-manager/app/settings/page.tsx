@@ -11,6 +11,7 @@ export default function SettingsPage() {
   const [ai, setAi] = useState<{ aiReady: boolean; model: string } | null>(null);
 
   useEffect(() => {
+    if (DEMO) return;
     fetch("/api/health").then((r) => r.json()).then(setAi).catch(() => setAi(null));
   }, []);
 
@@ -48,8 +49,10 @@ export default function SettingsPage() {
             </>
           )}
         </Row>
-        <Row ok={Boolean(ai?.aiReady)} icon={<Bot className="h-4 w-4 text-indigo-600" />} title="AI解析 (Gemini)">
-          {ai === null ? (
+        <Row ok={DEMO || Boolean(ai?.aiReady)} icon={<Bot className="h-4 w-4 text-indigo-600" />} title="AI解析 (Gemini)">
+          {DEMO ? (
+            <>デモ版は<b>擬似解析</b>で動作します（本番では Gemini が写真・PDF・文面から高精度に抽出します）。</>
+          ) : ai === null ? (
             "確認中…"
           ) : ai.aiReady ? (
             <>有効です。使用モデル：<code className="rounded bg-slate-100 px-1">{ai.model}</code></>
