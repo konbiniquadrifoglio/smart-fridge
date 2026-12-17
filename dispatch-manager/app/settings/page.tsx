@@ -4,7 +4,8 @@ import { Bot, CheckCircle2, Database, Download, TriangleAlert } from "lucide-rea
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { listDispatches, listWorkers, storageMode } from "@/lib/db";
+import { DEMO } from "@/lib/demo";
+import { listDispatches, resetDemo, listWorkers, storageMode } from "@/lib/db";
 
 export default function SettingsPage() {
   const [ai, setAi] = useState<{ aiReady: boolean; model: string } | null>(null);
@@ -58,6 +59,13 @@ export default function SettingsPage() {
             </>
           )}
         </Row>
+        {DEMO && (
+          <Card className="border-amber-200 bg-amber-50 p-4">
+            <div className="text-sm font-bold text-amber-800">DEMO版</div>
+            <p className="mt-1 text-sm text-amber-700">サンプルデータで動作中です。操作したデータを初期状態に戻せます。</p>
+            <Button variant="outline" className="mt-3 w-full" onClick={() => confirm("サンプルデータを初期状態に戻しますか？") && resetDemo()}>サンプルデータをリセット</Button>
+          </Card>
+        )}
         <Card className="p-4">
           <div className="text-sm font-bold text-slate-900">バックアップ</div>
           <p className="mt-1 text-sm text-slate-500">職人と手配案件をJSONで書き出します。</p>

@@ -6,6 +6,8 @@
     "dev": "next dev -p 3200",
     "build": "next build",
     "start": "next start -p 3200",
+    "dev:demo": "NEXT_PUBLIC_DEMO=1 next dev -p 3200",
+    "build:demo": "NEXT_PUBLIC_DEMO=1 next build",
     "typecheck": "tsc --noEmit",
     "gen:icons": "node scripts/gen-icons.mjs"
   },

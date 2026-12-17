@@ -55,7 +55,7 @@ export default function BoardPage() {
       <main className="space-y-4 px-4 py-4">
         {urgentCount > 0 && (
           <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700" role="alert">
-            ⚠ 手配漏れの恐れ：3日以内で未完了の案件が {urgentCount} 件
+            ⚠ 手配漏れの恐れ：3日以内の未完了 {urgentCount}件
           </div>
         )}
 

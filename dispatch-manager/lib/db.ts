@@ -2,6 +2,7 @@
 import { hasSupabase, supabase } from "./supabase";
 import type { Dispatch, DispatchInput, Worker, WorkerInput } from "./types";
 import { newId } from "./utils";
+import { DEMO, demoSeed } from "./demo";
 
 /**
  * データアクセス層。Supabase の環境変数があれば Supabase、無ければ localStorage（お試しモード）。
@@ -12,7 +13,21 @@ const LS_D = "gm.dispatches.v1";
 const LS_W = "gm.workers.v1";
 const EVT = "gm:changed";
 
+const LS_SEEDED = "gm.demo.seeded.v1";
+/** デモモード: 初回のみサンプルデータを投入 */
+export function resetDemo() {
+  const s = demoSeed();
+  localStorage.setItem(LS_W, JSON.stringify(s.workers));
+  localStorage.setItem(LS_D, JSON.stringify(s.dispatches));
+  localStorage.setItem(LS_SEEDED, "1");
+  notify();
+}
+function ensureSeed() {
+  if (DEMO && typeof localStorage !== "undefined" && !localStorage.getItem(LS_SEEDED)) resetDemo();
+}
+
 function lsRead<T>(key: string): T[] {
+  ensureSeed();
   try {
     return JSON.parse(localStorage.getItem(key) || "[]") as T[];
   } catch {

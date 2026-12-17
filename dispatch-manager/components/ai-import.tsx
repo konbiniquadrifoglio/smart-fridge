@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { FileText, ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { DEMO, mockAnalyze } from "@/lib/demo";
 import type { AnalyzeResult, Source } from "@/lib/types";
 
 /** 大きな写真は縮小してアップロード（通信量・サーバー上限対策）。PDFはそのまま。 */
@@ -36,6 +37,13 @@ export function AiImport({ onResult }: { onResult: (r: AnalyzeResult, fallbackSo
     setBusy(true);
     setErr(null);
     try {
+      if (DEMO) {
+        const r = await mockAnalyze(text, file);
+        onResult(r, file ? (file.type === "application/pdf" ? "PDF" : "LINE") : "LINE");
+        setText("");
+        setFile(null);
+        return;
+      }
       const fd = new FormData();
       if (text.trim()) fd.append("text", text);
       if (file) fd.append("file", await shrinkImage(file));
@@ -56,7 +64,7 @@ export function AiImport({ onResult }: { onResult: (r: AnalyzeResult, fallbackSo
   return (
     <section className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4">
       <div className="flex items-center gap-2 text-sm font-bold text-indigo-700">
-        <Sparkles className="h-4 w-4" />AIで取り込む
+        <Sparkles className="h-4 w-4" />AIで取り込む{DEMO && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700">デモ：擬似解析</span>}
       </div>
       <p className="text-xs text-slate-500">LINE・メール・SMSの文面を貼り付けるか、スクショ/PDFを選ぶと項目を自動入力します。元ファイルは保存されません。</p>
       <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="ここに依頼文を貼り付け" className="min-h-[110px] bg-white" />

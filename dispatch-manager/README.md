@@ -24,3 +24,11 @@ RLS は anon に全権を許可しているため、URL と anon キーを知る
 - `app/api/analyze`: テキスト/画像/PDFをGeminiで構造化（ファイルは保存せずメモリ上のみ。4MB上限、画像はクライアントで縮小）
 - `lib/db.ts`: Supabase / localStorage 切替のデータ層
 - PWA: `public/manifest.json` + アイコン（`npm run gen:icons` で `icon.svg` から再生成）。iPhoneはSafariの共有→「ホーム画面に追加」
+
+## デモ版
+キー不要で全画面を試せるモードです（サンプルの職人4名・案件7件を自動投入、AI取り込みは端末内の擬似解析、データはブラウザ内のみ、設定画面からリセット可）。
+```bash
+npm run dev:demo      # 開発サーバー
+npm run build:demo && NEXT_PUBLIC_DEMO=1 npm start   # 本番ビルドで確認
+```
+ホスティングする場合は、ビルド時に `NEXT_PUBLIC_DEMO=1` を設定してください（Supabase の環境変数が設定されていてもデモ中は無視されます）。
