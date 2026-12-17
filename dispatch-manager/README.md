@@ -36,4 +36,5 @@ npm run build:demo && NEXT_PUBLIC_DEMO=1 npm start   # 本番ビルドで確認
 ## 静的デモ（URLを開くだけ・サーバー不要）
 `npm run build:static` で `../docs/dispatch/index.html`（1枚HTML＋PWAアイコン）を生成します。
 GitHub Pages（Settings → Pages → `main` の `/docs`）で `https://<ユーザー名>.github.io/smart-fridge/dispatch/` として公開でき、
+`npm run build:artifact` はClaudeアーティファクト用（メモリ上ルーター、localStorage不可でも動作）。
 iPhone では共有 →「ホーム画面に追加」でフルスクリーン起動できます。デモモード（サンプルデータ＋擬似AI）で動作します。

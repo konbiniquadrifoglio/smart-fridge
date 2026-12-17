@@ -6,7 +6,9 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const out = path.resolve(process.argv[2] ?? path.join(root, "../docs/dispatch"));
+const memory = process.argv.includes("--memory"); // アーティファクト用（メモリルーター）
+const outArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
+const out = path.resolve(outArg ?? (memory ? path.join(root, "dist-artifact") : path.join(root, "../docs/dispatch")));
 const work = path.join(root, ".build-tmp");
 mkdirSync(out, { recursive: true });
 mkdirSync(work, { recursive: true });
@@ -63,6 +65,7 @@ await build({
   nodePaths: [path.join(root, "node_modules")],
   define: {
     "process.env.NODE_ENV": '"production"',
+    __MEMORY_ROUTER__: String(memory),
     "process.env.NEXT_PUBLIC_DEMO": '"1"',
     "process.env.NEXT_PUBLIC_SUPABASE_URL": "undefined",
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": "undefined",
@@ -83,6 +86,7 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <title>現場手配マネージャー（デモ）</title>
+<meta name="claude:search" content="建築現場の手配漏れを防ぐスマホ向けの手配管理アプリのデモ。LINE・メール・SMSの依頼文から現場・日時・駐車場・材料を読み取って案件登録し、未手配・調整中・手配済のステータスを色で管理、作業日が近い未手配案件を警告する。手配ボード、カレンダー、職人一覧の3画面。インディゴを基調にしたライトモードの業務アプリ風デザイン。サンプルデータ入り。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4F46E5">
 <link rel="manifest" href="manifest.webmanifest">
@@ -98,8 +102,8 @@ writeFileSync(
 </body>
 </html>`,
 );
-for (const f of ["icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]) copyFileSync(path.join(root, "public", f), path.join(out, f));
-writeFileSync(
+if (!memory) for (const f of ["icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]) copyFileSync(path.join(root, "public", f), path.join(out, f));
+if (!memory) writeFileSync(
   path.join(out, "manifest.webmanifest"),
   JSON.stringify({
     name: "現場手配マネージャー", short_name: "手配", description: "建築現場の手配漏れを防ぐ（デモ）",

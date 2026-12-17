@@ -9,6 +9,7 @@
     "dev:demo": "NEXT_PUBLIC_DEMO=1 next dev -p 3200",
     "build:demo": "NEXT_PUBLIC_DEMO=1 next build",
     "build:static": "node scripts/build-static.mjs",
+    "build:artifact": "node scripts/build-static.mjs --memory",
     "typecheck": "tsc --noEmit",
     "gen:icons": "node scripts/gen-icons.mjs"
   },

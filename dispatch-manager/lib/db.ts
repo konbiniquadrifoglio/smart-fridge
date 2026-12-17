@@ -13,29 +13,40 @@ const LS_D = "gm.dispatches.v1";
 const LS_W = "gm.workers.v1";
 const EVT = "gm:changed";
 
+/** localStorage が使えない環境（サンドボックス等）ではメモリに退避 */
+const mem = new Map<string, string>();
+const store = {
+  get(k: string): string | null {
+    try { return localStorage.getItem(k); } catch { return mem.get(k) ?? null; }
+  },
+  set(k: string, v: string) {
+    try { localStorage.setItem(k, v); } catch { mem.set(k, v); }
+  },
+};
+
 const LS_SEEDED = "gm.demo.seeded.v1";
 /** デモモード: 初回のみサンプルデータを投入 */
 export function resetDemo() {
   const s = demoSeed();
-  localStorage.setItem(LS_W, JSON.stringify(s.workers));
-  localStorage.setItem(LS_D, JSON.stringify(s.dispatches));
-  localStorage.setItem(LS_SEEDED, "1");
+  store.set(LS_W, JSON.stringify(s.workers));
+  store.set(LS_D, JSON.stringify(s.dispatches));
+  store.set(LS_SEEDED, "1");
   notify();
 }
 function ensureSeed() {
-  if (DEMO && typeof localStorage !== "undefined" && !localStorage.getItem(LS_SEEDED)) resetDemo();
+  if (DEMO && !store.get(LS_SEEDED)) resetDemo();
 }
 
 function lsRead<T>(key: string): T[] {
   ensureSeed();
   try {
-    return JSON.parse(localStorage.getItem(key) || "[]") as T[];
+    return JSON.parse(store.get(key) || "[]") as T[];
   } catch {
     return [];
   }
 }
 function lsWrite<T>(key: string, v: T[]) {
-  localStorage.setItem(key, JSON.stringify(v));
+  store.set(key, JSON.stringify(v));
 }
 function notify() {
   window.dispatchEvent(new Event(EVT));
