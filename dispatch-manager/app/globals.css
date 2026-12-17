@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #F8FAFC; color: #334155; -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+input, textarea, select { font-size: 16px; } /* iOSのフォーカス時ズーム防止 */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
