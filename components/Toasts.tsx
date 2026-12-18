@@ -4,7 +4,7 @@ import { Bell, X } from "lucide-react";
 import { uid } from "@/lib/id";
 
 interface Banner { id: string; text: string }
-interface Toast { id: string; message: string; actionLabel?: string; onAction?: () => void }
+interface Toast { id: string; message: string; actionLabel?: string; onAction?: () => void; undoLabel?: string; onUndo?: () => void }
 interface Ui {
   banner: (text: string) => void;
   toast: (t: Omit<Toast, "id">, ms?: number) => void;
@@ -52,6 +52,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             className="anim-up pointer-events-auto flex items-center gap-3 rounded-xl bg-leaf-700 px-4 py-3 text-white shadow-xl"
           >
             <span className="flex-1 text-base leading-snug">{t.message}</span>
+            {t.undoLabel && (
+              <button
+                onClick={() => {
+                  t.onUndo?.();
+                  setToasts((x) => x.filter((y) => y.id !== t.id));
+                }}
+                className="btn h-11 shrink-0 border-2 border-gold-light bg-transparent px-4 text-base text-white active:bg-leaf-600"
+              >
+                {t.undoLabel}
+              </button>
+            )}
             {t.actionLabel && (
               <button
                 onClick={() => {

@@ -59,6 +59,8 @@ interface Store {
   splitInventory: (id: string, n: number, target: Storage) => void;
   /** 買い足し: 在庫の数量を n 増やす */
   addStock: (id: string, n: number) => void;
+  /** 消費の取り消し: 消費前の状態の食材に戻す（残っていれば数量を戻し、消えていれば復活） */
+  restoreItem: (item: InventoryItem) => void;
   addShopping: (name: string, quantity?: number, unit?: string) => "added" | "duplicate" | "invalid";
   setShoppingQuantity: (id: string, quantity: number, unit?: string) => void;
   setShoppingPrice: (id: string, price: number | undefined, store: string) => void;
@@ -287,6 +289,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const log = mkLog("used_up", item.name);
       commit((d) => withLog({ ...d, inventory: d.inventory.filter((i) => i.id !== id) }, log));
       return item;
+    },
+    restoreItem: (item) => {
+      commit((d) => ({
+        ...d,
+        inventory: d.inventory.some((i) => i.id === item.id)
+          ? d.inventory.map((i) => (i.id === item.id ? item : i))
+          : [item, ...d.inventory],
+      }));
     },
     addStock: (id, n) => {
       const item = dataRef.current.inventory.find((i) => i.id === id);

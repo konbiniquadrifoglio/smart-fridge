@@ -23,7 +23,7 @@ const STORAGE_STYLE: Record<string, string> = {
 };
 
 export default function FridgeView({ onScan }: { onScan: () => void }) {
-  const { data, useUp, moveStorage, splitInventory, addStock, addShopping } = useStore();
+  const { data, useUp, moveStorage, splitInventory, addStock, addShopping, restoreItem } = useStore();
   const { toast, banner } = useUi();
   const [tab, setTab] = useState<(typeof TABS)[number]["storage"]>("冷蔵");
   const [q, setQ] = useState("");
@@ -49,16 +49,22 @@ export default function FridgeView({ onScan }: { onScan: () => void }) {
   const urgent = data.inventory.filter((i) => daysLeft(i.expiresOn) <= 1).length;
 
   const handleUseUp = (it: InventoryItem, n?: number) => {
+    const before = { ...it };
     const removed = useUp(it.id, n);
     if (!removed) return;
     toast({
-      message: "買い物リストにも追加しますか？",
-      actionLabel: "追加する",
+      message: "消費しました",
+      undoLabel: "取り消し",
+      onUndo: () => {
+        restoreItem(before);
+        banner(`『${before.name}』を元に戻しました`);
+      },
+      actionLabel: "買い物にも追加",
       onAction: () => {
         const r = addShopping(removed.name, removed.quantity ?? 1, removed.unit);
         banner(r === "duplicate" ? `『${removed.name}』はすでにリストにあります` : `『${removed.name}』を買い物リストに追加しました`);
       },
-    });
+    }, 7000);
   };
 
   const renderCard = (it: InventoryItem) => (
