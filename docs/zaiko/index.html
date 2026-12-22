@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>日用品の在庫くん</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#162c27">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="日用品在庫">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--navy:#1f3d36;--head:#162c27;--deep:#1c1b19;--gold:#d8bf86;--golddeep:#7a5a1c;--bg:#1f3d36;--ink:#1c1b19;--sub:#57534e;--line:#c9b27a;--red:#a11d16}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0 auto;max-width:560px;min-height:100vh;min-height:100dvh;background:linear-gradient(var(--bg),rgba(31,61,54,0)) bottom/100% 120px no-repeat,repeating-linear-gradient(90deg,transparent 0 3px,rgba(216,191,134,.22) 3px 5px,transparent 5px 9px,rgba(216,191,134,.18) 9px 10px,transparent 10px 18px) bottom/100% 120px no-repeat,var(--bg);color:var(--ink);font:500 16px/1.5 'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h1,h2,h3,.big,.buy,.line,.pill,.nm,.danger,.f>label,.f>.lab,dialog button{font-weight:700}
+p{font-weight:500}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #b8934a;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:88px;padding:calc(env(safe-area-inset-top) + 16px) 18px 16px;color:#fff;border-bottom:2px solid #b8934a;background:linear-gradient(90deg,var(--head) 38%,rgba(22,44,39,0) 62%),repeating-linear-gradient(90deg,transparent 0 3px,rgba(216,191,134,.6) 3px 5px,transparent 5px 9px,rgba(216,191,134,.5) 9px 10px,transparent 10px 18px),var(--head)}
+h1{font-size:23px;line-height:1.3;overflow-wrap:anywhere}
+header p{font-size:13px;color:#d3d9e6}
+.pill{flex:none;min-height:44px;padding:0 18px;border:1px solid var(--gold);border-radius:22px;background:var(--navy);color:#ecd9ac;font-size:15px}
+#list:empty,#soonlist:empty{display:none!important}
+main{display:flex;flex-direction:column;gap:12px;padding:14px 14px calc(env(safe-area-inset-bottom) + 110px)}
+h2{margin:4px 2px 0;padding-bottom:6px;border-bottom:1px solid #a9853c;font-size:15px}
+.sum{border:1px solid rgba(216,191,134,.5);display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:4px;background:var(--deep);color:#fff}
+.sum small{display:block;font-size:13px;color:var(--gold)}
+.sum b{font-weight:700;font-size:24px;line-height:1.4}
+.sum>:last-child{text-align:right}
+.card{padding:13px 14px;border:1px solid var(--line);border-radius:4px;background:#fffdfa}
+main>h2{border-color:var(--gold);color:#f3e6c4}
+main>.note{color:#d6e0db}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:8px 16px;border:0;border-radius:28px;background:var(--navy);color:#fff;font-size:18px}
+.line{min-height:48px;padding:0 16px;border:1.5px solid var(--navy);border-radius:24px;background:#fff;color:var(--navy);font-size:15px}
+.note{font-size:13px;line-height:1.6;color:var(--sub)}
+.danger{min-height:44px;border:0;background:transparent;color:var(--red);font-size:15px}
+input{width:100%;height:52px;padding:0 14px;border:1px solid #b5bfb9;border-radius:8px;background:#fff;font-size:17px}
+#toast{border:1px solid rgba(216,191,134,.6);position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;width:min(92vw,520px);padding:8px 8px 8px 18px;min-height:60px;border-radius:8px;background:var(--deep);color:#fff;font-size:15px;box-shadow:0 8px 24px -8px rgba(8,18,15,.66)}
+#toast span{flex:1}
+#toast button{min-height:44px;padding:0 16px;border:1px solid var(--gold);border-radius:22px;background:transparent;color:#ecd9ac}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="v-list">
+  <style>
+  #sum{padding:7px 16px}
+  #sum small{line-height:1.35}
+  #sum b{display:block;font-size:20px;line-height:1.3}
+  .item{display:flex;flex-direction:column;gap:10px}
+  main>#soonhead{border-color:#ff9d8f;color:#ffb9ae}
+  #soonlist .card{border-color:#dba39f;background:#fffafa}
+  .top{display:flex;align-items:center;gap:12px}
+  .pic{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:64px;padding:0;border:1px solid #d3ddd7;border-radius:6px;background:#fff;overflow:hidden;color:var(--sub);font-size:13px;line-height:1.35;text-align:center}
+  .pic.none{border:1.5px dashed #96a29b}
+  .pic img{width:100%;height:100%;object-fit:contain}
+  .open{flex:1;display:block;padding:0;border:0;background:transparent;text-align:left}
+  .open .nm{display:block;line-height:1.35;overflow-wrap:anywhere}
+  .open .nm::after{content:"\2060›";margin-left:3px;color:var(--golddeep)}
+  .open .by{display:block;font-size:14px}
+  .open .by b{font-weight:700;font-size:18px;white-space:nowrap}
+  .open .got{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+  .buy{flex:none;display:flex;align-items:center;justify-content:center;width:80px;height:46px;border:1.5px solid var(--navy);border-radius:23px;background:#fff;color:var(--navy);font-size:16px}
+  .buy.now{background:var(--navy);color:#fff}
+  .bar{height:6px;border-radius:3px;background:#e3e6e0;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:3px;background:currentColor}
+  .meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13px;color:var(--sub)}
+  .empty{display:flex;flex-direction:column;gap:14px;padding:26px 18px;text-align:center}
+  .empty p:first-child{font-size:19px}
+  </style>
+  <header><div><h1>日用品在庫</h1><p id="today"></p></div><button class="pill" id="add" type="button">商品追加</button></header>
+  <main>
+    <p class="card" id="status" role="status">読み込んでいます</p>
+    <div class="sum" id="sum" hidden><div><small>購入目安が1週間以内</small><b id="soon"></b></div><div><small>買うと合計</small><b id="soonyen"></b></div></div>
+    <input id="find" type="search" aria-label="商品を探す" placeholder="商品を探す" autocomplete="off" hidden>
+    <h2 id="soonhead" hidden>期限間近</h2>
+    <div id="soonlist" style="display:flex;flex-direction:column;gap:10px"></div>
+    <h2 id="listhead" hidden>商品一覧</h2>
+    <p class="note" id="none" hidden>見つかりませんでした</p>
+    <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="card empty" id="empty" hidden><p>まだ商品がありません</p><p class="note">いつも買う柔軟剤や洗剤を登録します。もつ日数の目安か、前に到着日を入れると、購入目安が出ます。</p><button class="big" id="add2" type="button">最初の商品を追加</button><button class="line" id="load2" type="button">データを読み込む</button></div>
+    <div class="card" id="bk" hidden style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><p class="note">データはこのアプリの中だけにあります。ときどき控えを保存してください。</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="line" id="bksave" type="button" style="padding:0">控えを保存</button><button class="line" id="bkload" type="button" style="padding:0">控えから戻す</button></div></div>
+    <input type="file" id="bkfile" aria-label="控えのファイル" hidden>
+  </main>
+</section>
+
+<section id="v-item" hidden>
+  <style>
+  .shop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px}
+  .shop button{flex:none;min-height:46px;padding:0 20px;border:1.5px solid var(--navy);border-radius:23px;background:#fff;color:var(--navy);font-size:16px}
+  .trend{display:flex;flex-direction:column;gap:6px}
+  .th{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+  h3{margin:0;font-weight:700;font-size:15px}
+  .th span{font-size:15px}
+  #t-svg{display:block;width:100%;height:172px;touch-action:pan-y;cursor:pointer}
+  #t-svg text{font-size:13px;fill:var(--sub)}
+  #t-svg .v{font-size:14px;fill:var(--ink);stroke:#fff;stroke-width:4px;paint-order:stroke}
+  .rec{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:12px}
+  .rec label{grid-column:span 3;font-size:13px;color:var(--sub)}
+  .rec input{display:block;height:46px;margin-top:2px;padding:0 10px;font-size:16px;color:var(--ink)}
+  .rec input[type=date]{-webkit-appearance:none;appearance:none;line-height:44px}
+  .rec input::-webkit-date-and-time-value{text-align:left}
+  .rec .wait{grid-column:1/-1;font-size:14px;color:var(--golddeep)}
+  .rec button{grid-column:span 3;align-self:end;height:46px;padding:0;border:1.5px solid var(--red);border-radius:23px;background:#fff;color:var(--red);font-size:16px}
+  </style>
+  <header><h1 id="i-name"></h1><button class="pill" id="i-back" type="button">戻る</button></header>
+  <main>
+    <div class="sum"><div><small>購入目安</small><b id="i-until"></b></div><div><small id="i-dayslab">1つでもつ</small><b id="i-days"></b></div></div>
+    <div class="card shop"><span id="i-shop"></span><button type="button" id="i-edit">商品を編集</button></div>
+    <div class="card trend" id="trend" hidden><div class="th"><h3>価格の推移</h3><span id="t-diff"></span></div>
+      <svg id="t-svg" role="img" height="172"></svg>
+      <p class="note" id="t-read"></p></div>
+    <h2>購入履歴</h2>
+    <div id="i-rows" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button class="line" id="i-past" type="button">過去購入履歴</button>
+    <p class="note">日付を押すと直せます。購入目安は、到着日の間隔から計算し直します。<span id="i-lead"></span></p>
+    <div class="savebar"><button class="big" id="i-ok" type="button">確定</button></div>
+  </main>
+</section>
+
+<section id="v-form" hidden>
+  <style>
+  form{display:flex;flex-direction:column;gap:12px}
+  .f{display:flex;flex-direction:column;gap:8px;margin:0;padding:14px}
+  .f>label,.f>.lab{font-size:15px}
+  .step{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px}
+  .step button{height:54px;border:0;border-radius:8px;background:#e6ede9;color:var(--navy);font-size:26px;line-height:1}
+  .step button:active,.chips button:active{background:#d3ddd7}
+  .val{position:relative}
+  .val input{height:54px;padding:0 44px;text-align:center;font-size:22px}
+  .val span{position:absolute;right:12px;top:0;line-height:54px;font-size:14px;color:var(--sub);pointer-events:none}
+  .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .chips button,.chips label{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 4px;border:1.5px solid #b5bfb9;border-radius:23px;background:#fff;color:var(--navy);font-size:15px;cursor:pointer}
+  .chips.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chips [aria-pressed=true],.chips label:has(:checked){border-color:var(--navy);background:var(--navy);color:#fff}
+  .chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .chips label:has(:focus-visible){outline:3px solid #b8934a;outline-offset:2px}
+  .url{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .url button{min-height:52px;padding:0 14px;border:0;border-radius:8px;background:#e6ede9;color:var(--navy);font-size:15px}
+  .err{font-size:14px;color:var(--red)}
+  .photo{display:flex;align-items:center;gap:14px}
+  .photo .pic{width:112px;height:112px;cursor:default}
+  .pbtn{flex:1;display:flex;flex-direction:column;gap:6px}
+  .pbtn .line{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+  .pbtn input{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+  .pbtn .line:focus-within{outline:3px solid #b8934a;outline-offset:2px}
+  .savebar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:14px;margin:auto -14px 0;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);background:var(--head);color:#fff;border-top:1px solid #b8934a}
+  .big:disabled{opacity:.5}
+  .savebar div{flex:none;min-width:104px;font-size:19px;line-height:1.3}
+  .savebar small{display:block;font-size:13px;color:var(--gold)}
+  .savebar .big{background:var(--gold);color:#1c1b19}
+  form>.danger{align-self:center;min-height:48px;padding:0 24px;border:1.5px solid var(--red);border-radius:24px;background:#fffdfa}
+  #v-item,#v-form{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  #v-item main,#v-form main{flex:1;padding-bottom:0}
+  #v-form form{flex:1}
+  body:has(#v-list[hidden]) #toast{bottom:calc(env(safe-area-inset-bottom) + 88px)}
+  </style>
+  <header><h1 id="f-title">商品の登録</h1><button class="pill" id="f-back" type="button">やめる</button></header>
+  <main><form id="form" novalidate>
+    <div class="card f"><label for="f-name">品名</label><input id="f-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="例：柔軟剤 つめかえ"><p class="err" id="e-name" role="alert" hidden>品名を入れてください</p></div>
+    <div class="card f"><span class="lab">画像</span>
+      <div class="photo"><div class="pic none" id="f-pic"></div><div class="pbtn"><label class="line">画像を選ぶ<input id="f-file" type="file" accept="image/*"></label><button class="danger" id="f-noimg" type="button" hidden>画像を消す</button></div></div>
+      <input id="f-img" type="hidden"><p class="note">写真を撮るか、保存した画像から選べます。</p></div>
+    <div class="card f"><label for="f-price">1つの金額</label>
+      <div class="step"><button type="button" data-for="f-price" data-by="-10" aria-label="10円下げる">−</button><div class="val"><input id="f-price" type="text" inputmode="numeric" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="0"><span>円</span></div><button type="button" data-for="f-price" data-by="10" aria-label="10円上げる">＋</button></div>
+      <p class="err" id="e-price" role="alert" hidden>数字で入れてください</p></div>
+    <div class="card f" id="guessbox"><label for="f-guess">1つでだいたい何日もつか</label>
+      <div class="step"><button type="button" data-for="f-guess" data-by="-5" aria-label="5日減らす">−</button><div class="val"><input id="f-guess" type="text" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="done" placeholder="0"><span>日</span></div><button type="button" data-for="f-guess" data-by="5" aria-label="5日増やす">＋</button></div>
+      <div class="chips" id="c-guess"><button type="button" data-v="30">1か月</button><button type="button" data-v="45">1か月半</button><button type="button" data-v="60">2か月</button><button type="button" data-v="90">3か月</button></div>
+      <p class="note">記録が2回分たまると、到着日からの計算に切り替わります。</p></div>
+    <p class="card note" id="autodays" hidden></p>
+    <div class="card f"><span class="lab" id="l-lead">なくなる何日前に買うか</span>
+      <div class="chips" id="c-lead" role="group" aria-labelledby="l-lead"><button type="button" data-v="0">当日</button><button type="button" data-v="3">3日前</button><button type="button" data-v="5">5日前</button><button type="button" data-v="7">7日前</button></div>
+      <input id="f-lead" type="hidden"></div>
+    <div class="card f"><span class="lab" id="l-site">買うサイト</span>
+      <div class="chips s3" role="radiogroup" aria-labelledby="l-site">
+        <label><input type="radio" name="site" id="s-y" value="ヨドバシ" checked>ヨドバシ</label>
+        <label><input type="radio" name="site" id="s-a" value="アマゾン">アマゾン</label>
+        <label><input type="radio" name="site" id="s-o" value="">その他</label></div>
+      <input id="f-site" type="text" maxlength="20" aria-label="サイトの名前" placeholder="サイトの名前" autocomplete="off" enterkeyhint="done" hidden></div>
+    <div class="card f"><label for="f-url">商品ページのアドレス</label>
+      <div class="url"><input id="f-url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="done" placeholder="ここに貼り付け"><button type="button" id="f-clear">空にする</button></div>
+      <p class="err" id="e-url" role="alert" hidden>https:// で始まるアドレスを貼り付けてください</p>
+      <p class="note">「購入」を押すと、このページが開きます。</p></div>
+    <button class="danger" id="f-del" type="button" hidden>この商品を消す</button>
+    <div class="savebar"><div><small>購入目安</small><span id="f-prev">未定</span></div><button class="big" id="f-save" type="submit">登録する</button></div>
+  </form></main>
+</section>
+
+<style>
+dialog{width:min(88vw,360px);padding:24px 20px 20px;border:1px solid #b8934a;border-radius:10px;background:#fff;color:var(--ink);text-align:center}
+dialog::backdrop{background:rgba(8,18,15,.66)}
+dialog h2{margin:0;padding:0;border:0;font-size:21px}
+dialog p{margin-top:8px;font-size:15px;color:var(--sub);overflow-wrap:anywhere}
+dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+dialog button{min-height:52px;border:1.5px solid var(--navy);border-radius:26px;background:#fff;color:var(--navy);font-size:17px}
+dialog #a-yes{border-color:var(--red);background:var(--red);color:#fff}
+</style>
+<dialog id="ask" aria-labelledby="a-title" aria-describedby="a-what"><h2 id="a-title">消しますか？</h2><p id="a-what"></p><div><button type="button" id="a-no" autofocus>いいえ</button><button type="button" id="a-yes">はい</button></div></dialog>
+
+<div id="toast" role="status" hidden><span></span><button type="button">元に戻す</button></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const DAY = 86400000;
+const items = new Map();       // id -> 商品
+const busy = new Map();        // id -> 次に保存する内容（保存中の印）
+let db = null, view = 'list', cur = null, loaded = false;
+
+// 部品
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...kids.filter((x) => x != null));
+  return n;
+}
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const num = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / DAY : null; };
+const dayOf = (q) => num(q.arrived) ?? num(q.bought);   // 到着日が基準。届くまでの間だけ、「購入」を押した日で代える
+const jp = (n) => { const d = new Date(n * DAY), y = new Date().getFullYear(); return (d.getUTCFullYear() > y + 1 || d.getUTCFullYear() < y ? d.getUTCFullYear() + '年' : '') + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日'; };
+const yen = (n) => Number(n).toLocaleString('ja-JP') + '円';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const okUrl = (u) => /^https:\/\/[^\s]+$/i.test(u || '');
+
+// 購入目安：到着日の間隔の合計 ÷ その間に使った個数。記録が足りない間は、入力した目安の日数を使う
+function calc(it) {
+  const r = (it.records || []).map((x) => ({ t: dayOf(x), n: Math.max(1, parseInt(x.n, 10) || 1) })).filter((x) => x.t !== null).sort((a, b) => a.t - b.t);
+  if (!r.length) return { count: 0 };
+  const last = r[r.length - 1].t, span = last - r[0].t, lead = Math.max(0, it.lead || 0);
+  let used = 0, stock = 0;                       // 最後の日より前に届いた個数と、最後の日に届いた個数
+  for (const x of r) if (x.t === last) stock += x.n; else used += x.n;
+  const avg = span > 0 ? span / used : it.guess || 0;
+  if (!avg) return { count: r.length };
+  const total = Math.max(1, Math.round(avg * stock) - lead);
+  return { count: r.length, days: Math.max(1, Math.round(avg)), guess: span <= 0, until: last + total, total };
+}
+
+// 保存（同じ商品は1件ずつ順番に）
+async function save(id) {
+  const running = busy.has(id);
+  busy.set(id, items.has(id) ? JSON.parse(JSON.stringify(items.get(id))) : null);
+  if (running) return;
+  try {
+    while (true) {
+      const v = busy.get(id);
+      if (v) await db.doc('items/' + id).set(v); else await db.doc('items/' + id).delete();
+      if (busy.get(id) === v) break;
+    }
+  } catch (e) {
+    toast('保存できませんでした。空き容量を確認して、もう一度お試しください。');
+  } finally { busy.delete(id); }
+}
+function canSave() { if (db && loaded) return true; toast('まだ保存できる状態ではありません。少し待ってからお試しください。'); return false; }
+
+let tt;
+function toast(msg, undo) {
+  const t = $('toast'), b = t.querySelector('button');
+  t.querySelector('span').textContent = msg; b.hidden = !undo;
+  b.onclick = () => { t.hidden = true; undo(); };
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 4500);
+}
+
+// 消す前の確認
+function ask(what, yes) {
+  $('a-what').textContent = what;
+  $('a-yes').onclick = () => { $('ask').close(); yes(); };
+  $('ask').showModal();
+}
+$('a-no').onclick = () => $('ask').close();
+
+// 画面の切り替え
+function show(v, id) {
+  if ($('ask').open) $('ask').close();
+  view = v; cur = id || null; picked = null;
+  for (const x of ['list', 'item', 'form']) $('v-' + x).hidden = x !== v;
+  $('toast').hidden = true;
+  draw(); scrollTo(0, 0);
+}
+function draw() { if (view === 'list') drawList(); else if (view === 'item') drawItem(); }
+
+// 商品の画像：小さくしてから保存し、商品には番号だけを持たせる
+let assets = null;
+const okImg = (v) => /^[\w-]{16,64}$/.test(v || '');
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('blob'))), 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function upload(file) {
+  if (!file) return '';
+  if (!assets) { toast('この画面では画像を保存できません。アプリを開き直してください。'); return ''; }
+  let small;
+  try { small = await shrink(file); } catch (e) { toast('この画像は読み込めませんでした。別の画像を選んでください。'); return ''; }
+  toast('画像を保存しています');
+  try { return (await assets.upload(small, { type: 'image/jpeg' })).id; }
+  catch (e) { toast(e?.code === 'quota_or_state' ? '画像の保存場所がいっぱいです。' : '画像を保存できませんでした。もう一度お試しください。'); return ''; }
+}
+const photo = (id, bad) => { const i = el('img', { src: images.get(id) || 'data:,', alt: '' }); i.onerror = bad; return i; };
+function pic(it) {                       // 一覧では見せるだけ。登録は編集画面で行う
+  const b = el('div', { class: 'pic' });      // 誤タップを防ぐため、押しても何も起きない
+  const none = () => { b.classList.add('none'); b.replaceChildren('画像なし'); };
+  if (okImg(it.image)) b.append(photo(it.image, none)); else none();
+  return b;
+}
+// 購入：商品ページを開き、今日の日付で記録を足して、購入履歴の画面へ移る
+function buyButton(it) {
+  if (!okUrl(it.url)) return el('button', { type: 'button', class: 'buy now', onclick: () => { openForm(it.id); toast('先に商品ページのアドレスを入れてください'); $('f-url').scrollIntoView({ block: 'center' }); } }, '購入');
+  return el('a', { class: 'buy now', href: it.url, target: '_blank', rel: 'noopener', 'aria-label': it.name + 'の商品ページを開いて記録する', onclick: () => {
+    if (!db || !loaded) return;
+    const x = items.get(it.id), day = today();
+    const same = (x.records || []).some((q) => q.bought === day);         // 同じ日に何度押しても、記録は1つだけ
+    const rec = { id: newId(), bought: day, arrived: '', n: 1, price: x.price || 0 };
+    if (!same) { items.set(it.id, { ...x, records: [...(x.records || []), rec] }); save(it.id); }
+    setTimeout(() => {                                                     // リンクが開いてから画面を移る
+      show('item', it.id);
+      if (same) toast('今日の記録はもうあります');
+      else toast('購入履歴に足しました', () => patch(it.id, (y) => ({ ...y, records: y.records.filter((q) => q.id !== rec.id) })));
+    }, 50);
+  } }, '購入');
+}
+function drawList() {
+  const t = num(today()), w = '日月火水木金土'[new Date().getDay()];
+  $('today').textContent = jp(t) + '（' + w + '）';
+  if (!loaded) return;
+  $('status').hidden = true;
+  const all = [...items.values()].map((it) => ({ it, c: calc(it) })).sort((a, b) => (a.c.until ?? 1e9) - (b.c.until ?? 1e9) || a.it.name.localeCompare(b.it.name, 'ja'));
+  const soon = all.filter((x) => x.c.until !== undefined && x.c.until - t <= 7);
+  $('empty').hidden = all.length > 0; $('bk').hidden = !all.length; $('sum').hidden = all.length === 0;
+  $('find').hidden = all.length < 8;
+  const q = $('find').hidden ? '' : $('find').value.normalize('NFKC').trim().toLowerCase();
+  const hit = all.filter((x) => (x.it.name + x.it.site).normalize('NFKC').toLowerCase().includes(q));
+  const near = hit.filter((x) => soon.includes(x)), rest = hit.filter((x) => !soon.includes(x));   // どちらも購入目安の早い順
+  $('soonhead').hidden = !near.length; $('listhead').hidden = !rest.length; $('none').hidden = !all.length || hit.length > 0;
+  $('soon').textContent = soon.length + '点';
+  $('soonyen').textContent = yen(soon.reduce((n, x) => n + (x.it.price || 0), 0));
+  const card = ({ it, c }) => {
+    const left = c.until === undefined ? null : c.until - t;
+    const color = left === null ? 'var(--sub)' : left <= 3 ? 'var(--red)' : left <= 7 ? 'var(--golddeep)' : '#1b5a46';
+    const by = el('span', { class: 'by', style: 'color:' + color });
+    if (left === null) by.append(c.count ? 'もつ日数の目安を入れると出ます' : '到着日を入れてください');
+    else by.append('次回の購入日の目安は', el('span', { style: 'white-space:nowrap' }, el('b', {}, jp(c.until)), 'です'));
+    const coming = (it.records || []).map((q) => num(q.arrived)).filter((d) => d !== null && d > t).sort((a, b) => a - b)[0];   // 到着日が明日以降のものだけ出す
+    const got = coming === undefined ? null : el('span', { class: 'got' }, '到着日は' + jp(coming) + 'です');
+    const pct = left === null ? 0 : Math.max(0, Math.min(100, left / c.total * 100));
+    return el('article', { class: 'card item' },
+      el('div', { class: 'top' }, pic(it),
+        el('button', { type: 'button', class: 'open', onclick: () => show('item', it.id) }, el('span', { class: 'nm' }, it.name), by, got),
+        buyButton(it)),
+      left === null ? null : el('div', { class: 'bar', style: 'color:' + color }, el('i', { style: 'width:' + pct + '%' })),
+      el('div', { class: 'meta' }, el('span', {}, it.site || 'サイト未入力'), el('span', {}, it.price ? yen(it.price) : '金額未入力'), c.days ? el('span', {}, '1つで約' + c.days + '日もつ' + (c.guess ? '（目安）' : '')) : null));
+  };
+  $('soonlist').replaceChildren(...near.map(card)); $('list').replaceChildren(...rest.map(card));
+}
+
+function drawSum(it) {
+  $('i-shop').textContent = (it.site || 'サイト未入力') + '　' + (it.price ? yen(it.price) : '金額未入力');
+  const c = calc(it);
+  $('i-until').textContent = c.until === undefined ? '未定' : jp(c.until);
+  $('i-dayslab').textContent = c.guess ? '1つでもつ（目安）' : '1つでもつ';
+  $('i-days').textContent = c.days ? '約' + c.days + '日' : '未定';
+  $('i-lead').textContent = it.lead ? 'なくなる' + it.lead + '日前を購入目安にしています。' : '';
+  if (!c.days) $('i-lead').textContent = '1回目の記録だけのときは、「商品を編集」でもつ日数の目安を入れると出ます。';
+  drawTrend();
+}
+// 価格の推移：到着日ごとの1つの金額を折れ線で出す（数字の一覧は下の「購入履歴」）
+let picked = null;
+function drawTrend() {
+  const it = view === 'item' && items.get(cur); if (!it) return;
+  const p = (it.records || []).filter((q) => dayOf(q) !== null && q.price > 0).map((q) => ({ id: q.id, t: dayOf(q), y: q.price })).sort((a, b) => a.t - b.t);
+  const svg = $('t-svg'); $('trend').hidden = !p.length; if (!p.length) return;
+  const enough = p.length > 1 && p[0].t < p[p.length - 1].t; svg.style.display = enough ? '' : 'none';
+  const last = p[p.length - 1], lo = Math.min(...p.map((q) => q.y)), hi = Math.max(...p.map((q) => q.y));
+  const d = p.length > 1 ? last.y - p[p.length - 2].y : 0;
+  $('t-diff').textContent = p.length < 2 ? '' : d ? '前回より' + yen(Math.abs(d)) + (d > 0 ? '高い ▲' : '安い ▼') : '前回と同じ';
+  if (!enough) { $('t-read').textContent = '違う日の記録が2回分たまると、グラフが出ます。'; return; }
+  const W = Math.max(240, svg.clientWidth), H = 172, L = 26, R = 26, T = 32, B = 54;
+  const span = Math.max(hi - lo, hi * 0.1), mid = (hi + lo) / 2;       // 小さな差を大げさに見せない
+  const X = (q) => L + (q.t - p[0].t) / (last.t - p[0].t) * (W - L - R), Y = (q) => T + (0.5 - (q.y - mid) / span) * (H - T - B);
+  const NS = 'http://www.w3.org/2000/svg', add = (tag, at, txt) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (txt) n.textContent = txt; svg.append(n); return n; };
+  svg.replaceChildren(); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('aria-label', '価格の推移。' + jp(p[0].t) + 'は' + yen(p[0].y) + '、' + jp(last.t) + 'は' + yen(last.y) + '。最も安いのは' + yen(lo) + '、最も高いのは' + yen(hi) + '。');
+  add('line', { x1: 0, x2: W, y1: H - 24, y2: H - 24, stroke: '#d3ddd7' });
+  add('polyline', { points: p.map((q) => X(q) + ',' + Y(q)).join(' '), fill: 'none', stroke: '#1f3d36', 'stroke-width': 2, 'stroke-linejoin': 'round' });
+  const now = p.find((q) => q.id === picked) || last;
+  for (const q of p) add('circle', { cx: X(q), cy: Y(q), r: q === now ? 6 : 4.5, fill: q === now ? '#b8934a' : '#1f3d36', stroke: '#fff', 'stroke-width': 2 });
+  const put = [];                                                       // 金額の文字は、重ならない範囲で大事な点から付ける
+  for (const q of [last, p.find((x) => x.y === lo), p.find((x) => x.y === hi), p[0], ...p]) {
+    const x = Math.min(W - 28, Math.max(28, X(q)));
+    if (put.every((v) => Math.abs(v - x) >= 62)) { put.push(x);
+      const i = p.indexOf(q), side = [p[i - 1], p[i + 1]].filter(Boolean), low = side.every((n) => n.y >= q.y) && side.some((n) => n.y > q.y);
+      add('text', { class: 'v', x, y: Y(q) + (low ? 23 : -12), 'text-anchor': 'middle' }, yen(q.y));
+    }
+  }
+  add('text', { x: 0, y: H - 5 }, jp(p[0].t)); add('text', { x: W, y: H - 5, 'text-anchor': 'end' }, jp(last.t));
+  $('t-read').textContent = jp(now.t) + 'は' + yen(now.y) + (lo < hi ? '（最も安い' + yen(lo) + '、最も高い' + yen(hi) + '）' : '');
+  svg.onclick = (e) => { const x = (e.clientX - svg.getBoundingClientRect().left) * W / svg.clientWidth; picked = p.reduce((a, q) => (Math.abs(X(q) - x) < Math.abs(X(a) - x) ? q : a)).id; drawTrend(); };
+}
+addEventListener('resize', drawTrend);
+function drawItem() {
+  const it = items.get(cur);
+  if (!it) return show('list');
+  $('i-name').textContent = it.name;
+  drawSum(it);
+  const rows = [...(it.records || [])].sort((a, b) => (dayOf(b) ?? 1e9) - (dayOf(a) ?? 1e9));
+  $('i-rows').replaceChildren(...(rows.length ? rows.map((r) => {
+    const wait = el('p', { class: 'wait' }, '到着日が空です。届く予定の日を入れてください。'); wait.hidden = !!r.arrived || !r.bought;
+    const f = (key, label, sm) => {
+      const i = el('input', sm ? { type: 'text', inputmode: 'numeric', maxlength: key === 'n' ? 2 : 8, autocomplete: 'off' } : { type: 'date' });
+      i.value = key === 'n' ? String(r.n || 1) : r[key] || '';
+      i.addEventListener('change', () => {
+        let v = i.value;
+        if (sm) { v = parseInt(v.normalize('NFKC').replace(/[^0-9]/g, ''), 10) || 0; if (key === 'n') v = Math.max(1, v); i.value = v || ''; }
+        if (key === 'arrived') wait.hidden = !!v || !r.bought;
+        patch(it.id, (x) => {
+          const records = x.records.map((q) => (q.id === r.id ? { ...q, [key]: v } : q));
+          const newest = records.every((q) => (dayOf(q) ?? 0) <= (dayOf(records.find((z) => z.id === r.id)) ?? 0));
+          return { ...x, records, price: key === 'price' && v && newest ? v : x.price };   // 一番新しい記録の金額は、商品の金額にも反映
+        }, true);
+      });
+      return el('label', { class: sm ? 'sm' : '' }, label, i);
+    };
+    return el('div', { class: 'card rec' }, f('arrived', '到着日'), f('price', '1つの金額（円）', true), f('n', '個数', true),
+      el('button', { type: 'button', 'aria-label': 'この記録を消す', onclick: () => {
+        const now = items.get(it.id)?.records.find((q) => q.id === r.id);
+        if (now) ask((now.arrived ? '到着日が' + jp(num(now.arrived)) + 'の記録' : '到着日が空の記録') + (now.price ? '（' + yen(now.price) + '）' : ''), () => {
+        const gone = items.get(it.id)?.records.find((q) => q.id === r.id);
+        if (gone && patch(it.id, (x) => ({ ...x, records: x.records.filter((q) => q.id !== r.id) }))) {
+          toast('記録を消しました', () => patch(it.id, (x) => ({ ...x, records: [...x.records, gone] })));
+        }
+        });
+      } }, '消す'), wait);
+  }) : [el('p', { class: 'card note' }, 'まだ記録がありません。「過去購入履歴」を押すと足せます。')]));
+}
+// 入力中の欄を作り直さないよう、日付の変更では上の数字だけ描き直す
+function patch(id, fn, quiet) {
+  const it = items.get(id);
+  if (!it || !canSave()) return false;
+  items.set(id, fn({ ...it, records: it.records || [] })); save(id);
+  if (view === 'item' && cur === id) { if (quiet) drawSum(items.get(id)); else drawItem(); } else draw();
+  return true;
+}
+$('find').oninput = drawList;
+$('i-past').onclick = () => { if (patch(cur, (x) => ({ ...x, records: [...x.records, { id: newId(), bought: '', arrived: '', n: 1, price: x.price || 0 }] }))) $('i-rows').querySelector('input').focus(); };
+$('i-back').onclick = () => show('list');
+// 確定：日付などは変えた時点で保存済み。日付の空きだけ確かめて、一覧に戻る
+$('i-ok').onclick = () => {
+  const blank = [...$('i-rows').querySelectorAll('.rec')].filter((x) => x.querySelector('.wait').hidden).map((x) => x.querySelector('input')).find((i) => !i.value);
+  if (blank) { blank.scrollIntoView({ block: 'center' }); blank.focus(); return toast('到着日を入れるか、いらない記録を消してください'); }
+  show('list'); toast('記録を確定しました');
+};
+$('i-edit').onclick = () => openForm(cur);
+
+// 登録と変更
+let back = null;
+const formIds = ['f-name', 'f-site', 'f-url', 'f-price', 'f-guess', 'f-lead', 'f-img'];
+const digits = (i) => parseInt($(i).value.normalize('NFKC').replace(/[^0-9]/g, ''), 10) || 0;
+function formPic() {
+  const id = $('f-img').value, box = $('f-pic'), ok = okImg(id);
+  if (box.dataset.id === id && box.childNodes.length) return;
+  box.dataset.id = id; box.classList.toggle('none', !ok); $('f-noimg').hidden = !ok;
+  box.replaceChildren(ok ? photo(id, () => box.replaceChildren('表示できません')) : '画像なし');
+}
+let sending = 0;
+$('f-file').onchange = async () => {
+  const f = $('f-file').files[0], at = cur;
+  if (!f) return;
+  sending++; $('f-save').disabled = true;
+  const id = await upload(f);
+  if (!--sending) $('f-save').disabled = false;
+  if (id && view === 'form' && cur === at) { $('f-img').value = id; formChanged(); toast('画像を入れました。「' + $('f-save').textContent + '」を押すと残ります'); }
+};
+$('f-noimg').onclick = () => { $('f-img').value = ''; $('f-file').value = ''; formChanged(); };
+function formLook() {
+  formPic();
+  const guess = digits('f-guess'), lead = digits('f-lead');
+  for (const [box, v] of [['c-guess', guess], ['c-lead', lead]]) for (const b of $(box).children) b.setAttribute('aria-pressed', String(+b.dataset.v === v));
+  const c = calc({ records: cur ? items.get(cur)?.records : [], guess, lead });
+  $('f-prev').textContent = c.until === undefined ? (c.count ? '未定' : '記録後に出ます') : jp(c.until);
+  $('f-prev').style.fontSize = c.until === undefined ? '14px' : '';
+}
+for (const b of document.querySelectorAll('.step button')) b.onclick = () => { const i = b.dataset.for, by = +b.dataset.by, v = digits(i); $(i).value = Math.max(0, by > 0 ? Math.floor(v / by) * by + by : Math.ceil(v / -by) * -by + by) || ''; formChanged(); };
+for (const [box, i] of [['c-guess', 'f-guess'], ['c-lead', 'f-lead']]) for (const b of $(box).children) b.onclick = () => { $(i).value = +b.dataset.v || ''; formChanged(); };
+for (const i of ['f-price', 'f-guess']) $(i).addEventListener('focus', () => setTimeout(() => $(i).select(), 0));
+$('f-clear').onclick = () => { $('f-url').value = ''; $('e-url').hidden = true; formChanged(); $('f-url').focus(); };
+const formNow = () => JSON.stringify([...formIds.map((i) => $(i).value), $('s-y').checked, $('s-a').checked]);
+let formWas = '';
+function formChanged() { formLook(); $('form').dispatchEvent(new Event('input')); }
+$('form').addEventListener('input', formLook);
+const siteBox = () => { $('f-site').hidden = !$('s-o').checked; };
+for (const i of ['s-y', 's-a', 's-o']) $(i).addEventListener('change', siteBox);
+function openForm(id) {
+  const it = id ? items.get(id) : {};
+  show('form', id);
+  $('f-title').textContent = id ? '商品を編集' : '商品の登録';
+  $('f-save').textContent = id ? '保存する' : '登録する';
+  $('f-del').hidden = !id;
+  $('f-name').value = it.name || ''; $('f-url').value = it.url || ''; $('f-price').value = it.price || ''; $('f-guess').value = it.guess || ''; $('f-lead').value = it.lead || ''; $('f-img').value = it.image || ''; $('f-file').value = '';
+  const s = it.site ?? 'ヨドバシ';
+  $('s-y').checked = s === 'ヨドバシ'; $('s-a').checked = s === 'アマゾン'; $('s-o').checked = s !== 'ヨドバシ' && s !== 'アマゾン';
+  $('f-site').value = $('s-o').checked ? s : ''; siteBox();
+  for (const e of ['e-name', 'e-url', 'e-price']) $(e).hidden = true;
+  const c = calc({ records: it.records });        // 記録から計算できる商品では、目安の入力欄を出さない
+  $('guessbox').hidden = !!c.days; $('autodays').hidden = !c.days;
+  $('autodays').textContent = c.days ? '1つで約' + c.days + '日もちます（到着日の記録から計算）。' : '';
+  formLook(); formWas = formNow();
+}
+const leaveForm = () => (cur ? show('item', cur) : show('list'));
+$('add').onclick = $('add2').onclick = () => { if (canSave()) openForm(); };
+const formState = () => ({ view: 'form', cur, f: formIds.map((i) => $(i).value), s: ['s-y', 's-a', 's-o'].findIndex((i) => $(i).checked) });
+$('f-back').onclick = () => {
+  const lost = formNow() !== formWas ? formState() : null;
+  leaveForm();
+  if (lost) toast('変更を保存せずに戻りました', () => { back = lost; goBack(); });
+};
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  if (!canSave()) return;
+  const name = $('f-name').value.trim(), raw = $('f-url').value.trim(), p = $('f-price').value.normalize('NFKC').replace(/[,\s円¥]/g, '');
+  const url = (raw.match(/https:\/\/[^\s]+/i) || [''])[0];       // 共有の文章ごと貼っても、アドレスだけ取り出す
+  $('e-name').hidden = !!name; $('e-url').hidden = !raw || okUrl(url); $('e-price').hidden = /^\d{0,7}$/.test(p);
+  const bad = [['e-name', 'f-name'], ['e-url', 'f-url'], ['e-price', 'f-price']].find(([x]) => !$(x).hidden);
+  if (bad) return $(bad[1]).focus();
+  const id = cur || newId(), old = items.get(id) || { id, records: [], created: Date.now() };
+  items.set(id, { ...old, id, name, url, price: +p || 0, guess: digits('f-guess'), lead: digits('f-lead'), image: $('f-img').value, site: $('s-y').checked ? 'ヨドバシ' : $('s-a').checked ? 'アマゾン' : $('f-site').value.trim() });
+  save(id); document.activeElement?.blur(); show('item', id);
+  toast(cur && old.name ? '保存しました' : '登録しました');
+};
+$('f-del').onclick = () => {
+  const id = cur;
+  if (!canSave() || !items.has(id)) return;
+  ask('「' + items.get(id).name + '」と、その購入履歴', () => {
+    const gone = items.get(id); if (!gone) return;
+    items.delete(id); save(id); show('list');
+    toast('「' + gone.name + '」を消しました', () => { items.set(id, gone); save(id); draw(); });
+  });
+};
+
+// 日付が変わったら描き直す
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'list') drawList(); });
+
+function goBack() {
+  const d = back; back = null;
+  if (!d || (d.cur && !items.has(d.cur))) return;
+  if (d.view === 'item') return show('item', d.cur);
+  openForm(d.cur); formIds.forEach((i, k) => { $(i).value = d.f[k] ?? ''; }); $(['s-y', 's-a', 's-o'][d.s] || 's-y').checked = true; siteBox(); formLook();
+}
+
+// 保存先：このスマホの中（IndexedDB）
+const images = new Map();
+let idb = null, refresh = () => {};
+const run = (mode, fn) => new Promise((ok, no) => {
+  const t = idb.transaction(['items', 'images'], mode), out = fn(t);
+  t.oncomplete = () => ok(out?.result); t.onerror = t.onabort = () => no(t.error);
+});
+async function openStore() {
+  idb = await new Promise((ok, no) => {
+    const q = indexedDB.open('nichiyouhin-zaiko', 1);
+    q.onupgradeneeded = () => { q.result.createObjectStore('items'); q.result.createObjectStore('images'); };
+    q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error);
+  });
+  navigator.storage?.persist?.().catch(() => {});
+  const keys = await run('readonly', (t) => t.objectStore('images').getAllKeys());
+  const vals = await run('readonly', (t) => t.objectStore('images').getAll());
+  keys.forEach((k, i) => images.set(k, vals[i]));
+  db = {
+    doc: (path) => { const id = path.slice(6); return {
+      set: (v) => run('readwrite', (t) => t.objectStore('items').put(v, id)),
+      delete: () => run('readwrite', (t) => t.objectStore('items').delete(id)) }; },
+    collection: () => ({ onSnapshot: (ok, no) => {
+      refresh = () => run('readonly', (t) => t.objectStore('items').getAll()).then((all) => ok({ docs: all.map((v) => ({ id: v.id, data: () => v })) }), no);
+      refresh();
+    } }),
+  };
+  assets = { upload: async (blob) => {
+    const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); });
+    const id = 'img-' + newId() + newId();
+    await run('readwrite', (t) => t.objectStore('images').put(data, id));
+    images.set(id, data); return { id };
+  } };
+}
+
+// 控え：商品と画像を1つのファイルにまとめる
+$('bksave').onclick = async () => {
+  const list = [...items.values()], pics = {};
+  for (const x of list) if (images.has(x.image)) pics[x.image] = images.get(x.image);
+  const file = new File([JSON.stringify({ app: 'nichiyouhin-zaiko', items: list, images: pics })], '在庫データ-' + today() + '.txt', { type: 'text/plain' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+$('bkload').onclick = $('load2').onclick = () => { if (canSave()) $('bkfile').click(); };
+$('bkfile').onchange = async () => {
+  const f = $('bkfile').files[0]; $('bkfile').value = '';
+  if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (e) {}
+  const list = d?.app === 'nichiyouhin-zaiko' && Array.isArray(d.items) ? d.items.filter((x) => typeof x?.name === 'string' && /^\w{1,40}$/.test(x.id)) : [];
+  if (!list.length) return toast('在庫データのファイルではないようです。別のファイルを選んでください。');
+  if (items.size && !confirm('控えの' + list.length + '点を読み込みます。同じ商品は控えの内容に置きかわります。')) return;
+  const pics = Object.entries(d.images || {}).filter(([k, v]) => okImg(k) && /^data:image\/(jpeg|png|webp);base64,/.test(v));
+  try {
+    await run('readwrite', (t) => { for (const [k, v] of pics) t.objectStore('images').put(v, k); for (const x of list) t.objectStore('items').put(x, x.id); });
+  } catch (e) { return toast('読み込めませんでした。空き容量を確認してください。'); }
+  for (const [k, v] of pics) images.set(k, v);
+  for (const x of list) items.delete(x.id);
+  await refresh(); drawList(); toast(list.length + '点を読み込みました');
+};
+
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+
+// 保存先につなぐ
+drawList();
+(async () => {
+  const fail = (m) => { if (!loaded) { $('status').textContent = m; $('status').hidden = false; } };
+  const timer = setTimeout(() => fail('読み込みに時間がかかっています。アプリを開き直してください。'), 10000);
+  try { await openStore(); } catch (e) { clearTimeout(timer); return fail('この画面ではデータを保存できません。プライベートモードなら、普通の画面で開いてください。'); }
+  db.collection('items').onSnapshot((snap) => {
+    if (!loaded && snap.metadata?.fromCache && !snap.docs.length) return;   // 空の控えだけでは「商品なし」と決めない
+    clearTimeout(timer);
+    const seen = new Set(); let changed = !loaded;
+    for (const d of snap.docs) {
+      const v = d.data(), id = d.id; seen.add(id);
+      if (busy.has(id) || typeof v?.name !== 'string') continue;
+      if (JSON.stringify(items.get(id)) !== JSON.stringify(v)) { items.set(id, JSON.parse(JSON.stringify(v))); changed = true; }
+    }
+    for (const id of [...items.keys()]) if (!seen.has(id) && !busy.has(id)) { items.delete(id); changed = true; }
+    loaded = true;
+    if (back) return goBack();
+    if (changed && !(view === 'item' && $('i-rows').contains(document.activeElement))) draw();
+  }, () => { clearTimeout(timer); fail('このデータを見る権限がないか、読み込みに失敗しました。'); });
+})();
+}
+</script>
+</body>
+</html>
