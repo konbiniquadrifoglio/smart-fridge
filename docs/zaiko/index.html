@@ -90,7 +90,6 @@ input{width:100%;height:52px;padding:0 14px;border:1px solid #b5bfb9;border-radi
     <p class="note" id="none" hidden>見つかりませんでした</p>
     <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="card empty" id="empty" hidden><p>まだ商品がありません</p><p class="note">いつも買う柔軟剤や洗剤を登録します。もつ日数の目安か、前に到着日を入れると、購入目安が出ます。</p><button class="big" id="add2" type="button">最初の商品を追加</button><button class="line" id="load2" type="button">データを読み込む</button></div>
-    <div class="card" id="bk" hidden style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><p class="note">データはこのアプリの中だけにあります。ときどき控えを保存してください。</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="line" id="bksave" type="button" style="padding:0">控えを保存</button><button class="line" id="bkload" type="button" style="padding:0">控えから戻す</button></div></div>
     <input type="file" id="bkfile" aria-label="控えのファイル" hidden>
   </main>
 </section>
@@ -346,7 +345,7 @@ function drawList() {
   $('status').hidden = true;
   const all = [...items.values()].map((it) => ({ it, c: calc(it) })).sort((a, b) => (a.c.until ?? 1e9) - (b.c.until ?? 1e9) || a.it.name.localeCompare(b.it.name, 'ja'));
   const soon = all.filter((x) => x.c.until !== undefined && x.c.until - t <= 7);
-  $('empty').hidden = all.length > 0; $('bk').hidden = !all.length; $('sum').hidden = all.length === 0;
+  $('empty').hidden = all.length > 0;
   $('find').hidden = all.length < 8;
   const q = $('find').hidden ? '' : $('find').value.normalize('NFKC').trim().toLowerCase();
   const hit = all.filter((x) => (x.it.name + x.it.site).normalize('NFKC').toLowerCase().includes(q));
@@ -600,18 +599,8 @@ async function openStore() {
   } };
 }
 
-// 控え：商品と画像を1つのファイルにまとめる
-$('bksave').onclick = async () => {
-  const list = [...items.values()], pics = {};
-  for (const x of list) if (images.has(x.image)) pics[x.image] = images.get(x.image);
-  const file = new File([JSON.stringify({ app: 'nichiyouhin-zaiko', items: list, images: pics })], '在庫データ-' + today() + '.txt', { type: 'text/plain' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-};
-$('bkload').onclick = $('load2').onclick = () => { if (canSave()) $('bkfile').click(); };
+// データの読み込み（商品がまだないときの画面から使う）
+$('load2').onclick = () => { if (canSave()) $('bkfile').click(); };
 $('bkfile').onchange = async () => {
   const f = $('bkfile').files[0]; $('bkfile').value = '';
   if (!f) return;
