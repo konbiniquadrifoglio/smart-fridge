@@ -47,12 +47,16 @@ main>.note{color:#d6e0db}
 input{width:100%;height:52px;padding:0 14px;border:1px solid #b5bfb9;border-radius:8px;background:#fff;font-size:17px}
 #toast{border:1px solid rgba(216,191,134,.6);position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;width:min(92vw,520px);padding:8px 8px 8px 18px;min-height:60px;border-radius:8px;background:var(--deep);color:#fff;font-size:15px;box-shadow:0 8px 24px -8px rgba(8,18,15,.66)}
 #toast span{flex:1}
+#net{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:#a11d16;color:#fff;font-size:15px}
+#net span{flex:1}
+#net button{flex:none;min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:22px;background:transparent}
 #toast button{min-height:44px;padding:0 16px;border:1px solid var(--gold);border-radius:22px;background:transparent;color:#ecd9ac}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
+<div id="net" role="alert" hidden><span></span><button type="button">もう一度保存</button></div>
 <section id="v-list">
   <style>
   #sum{padding:7px 16px}
@@ -90,7 +94,7 @@ input{width:100%;height:52px;padding:0 14px;border:1px solid #b5bfb9;border-radi
     <p class="note" id="none" hidden>見つかりませんでした</p>
     <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="card empty" id="empty" hidden><p>まだ商品がありません</p><p class="note">いつも買う柔軟剤や洗剤を登録します。もつ日数の目安か、前に到着日を入れると、購入目安が出ます。</p><button class="big" id="add2" type="button">最初の商品を追加</button><button class="line" id="load2" type="button">データを読み込む</button></div>
-    <input type="file" id="bkfile" aria-label="控えのファイル" hidden>
+    <input type="file" id="bkfile" aria-label="控えのファイル" hidden></div>
   </main>
 </section>
 
@@ -105,24 +109,28 @@ input{width:100%;height:52px;padding:0 14px;border:1px solid #b5bfb9;border-radi
   #t-svg{display:block;width:100%;height:172px;touch-action:pan-y;cursor:pointer}
   #t-svg text{font-size:13px;fill:var(--sub)}
   #t-svg .v{font-size:14px;fill:var(--ink);stroke:#fff;stroke-width:4px;paint-order:stroke}
-  .rec{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:12px}
-  .rec label{grid-column:span 3;font-size:13px;color:var(--sub)}
-  .rec input{display:block;height:46px;margin-top:2px;padding:0 10px;font-size:16px;color:var(--ink)}
-  .rec input[type=date]{-webkit-appearance:none;appearance:none;line-height:44px}
+  .rec{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px 56px;gap:6px;align-items:end;padding:8px 10px 10px}
+  .rec label{font-size:13px;line-height:1.35;color:var(--sub)}
+  .rec input{display:block;height:44px;margin-top:2px;padding:0 6px;font-size:16px;color:var(--ink)}
+  .rec .n input{padding:0;text-align:center}
+  @media(max-width:350px){.rec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .rec input[type=date]{-webkit-appearance:none;appearance:none;line-height:42px}
   .rec input::-webkit-date-and-time-value{text-align:left}
   .rec .wait{grid-column:1/-1;font-size:14px;color:var(--golddeep)}
-  .rec button{grid-column:span 3;align-self:end;height:46px;padding:0;border:1.5px solid var(--red);border-radius:23px;background:#fff;color:var(--red);font-size:16px}
+  .rec button{height:44px;padding:0;border:1.5px solid var(--red);border-radius:22px;background:#fff;color:var(--red);font-size:15px}
   </style>
   <header><h1 id="i-name"></h1><button class="pill" id="i-back" type="button">戻る</button></header>
   <main>
-    <div class="sum"><div><small>購入目安</small><b id="i-until"></b></div><div><small id="i-dayslab">1つでもつ</small><b id="i-days"></b></div></div>
+    <div class="sum"><div><small>購入目安</small><b id="i-until"></b></div><div><small >残り目安日数</small><b id="i-days"></b></div></div>
     <div class="card shop"><span id="i-shop"></span><button type="button" id="i-edit">商品を編集</button></div>
-    <div class="card trend" id="trend" hidden><div class="th"><h3>価格の推移</h3><span id="t-diff"></span></div>
+    <div class="card trend" id="trend" hidden><div class="th"><h3>価格推移</h3><span id="t-diff"></span></div>
       <svg id="t-svg" role="img" height="172"></svg>
       <p class="note" id="t-read"></p></div>
     <h2>購入履歴</h2>
     <div id="i-rows" style="display:flex;flex-direction:column;gap:8px"></div>
-    <button class="line" id="i-past" type="button">過去購入履歴</button>
+    <button class="line" id="i-more" type="button" aria-controls="i-old" hidden></button>
+    <div id="i-old" style="display:flex;flex-direction:column;gap:8px" hidden></div>
+    <button class="line" id="i-past" type="button">＋ 過去購入履歴</button>
     <p class="note">日付を押すと直せます。購入目安は、到着日の間隔から計算し直します。<span id="i-lead"></span></p>
     <div class="savebar"><button class="big" id="i-ok" type="button">確定</button></div>
   </main>
@@ -171,7 +179,7 @@ input{width:100%;height:52px;padding:0 14px;border:1px solid #b5bfb9;border-radi
     <div class="card f"><span class="lab">画像</span>
       <div class="photo"><div class="pic none" id="f-pic"></div><div class="pbtn"><label class="line">画像を選ぶ<input id="f-file" type="file" accept="image/*"></label><button class="danger" id="f-noimg" type="button" hidden>画像を消す</button></div></div>
       <input id="f-img" type="hidden"><p class="note">写真を撮るか、保存した画像から選べます。</p></div>
-    <div class="card f"><label for="f-price">1つの金額</label>
+    <div class="card f"><label for="f-price">金額</label>
       <div class="step"><button type="button" data-for="f-price" data-by="-10" aria-label="10円下げる">−</button><div class="val"><input id="f-price" type="text" inputmode="numeric" maxlength="9" autocomplete="off" enterkeyhint="done" placeholder="0"><span>円</span></div><button type="button" data-for="f-price" data-by="10" aria-label="10円上げる">＋</button></div>
       <p class="err" id="e-price" role="alert" hidden>数字で入れてください</p></div>
     <div class="card f" id="guessbox"><label for="f-guess">1つでだいたい何日もつか</label>
@@ -233,6 +241,19 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const num = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / DAY : null; };
 const dayOf = (q) => num(q.arrived) ?? num(q.bought);   // 到着日が基準。届くまでの間だけ、「購入」を押した日で代える
 const jp = (n) => { const d = new Date(n * DAY), y = new Date().getFullYear(); return (d.getUTCFullYear() > y + 1 || d.getUTCFullYear() < y ? d.getUTCFullYear() + '年' : '') + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日'; };
+// 日数を「◯ヶ月と◯日」にする
+const words = (m, d) => (m ? m + 'ヶ月' + (d ? 'と' + d + '日' : '') : d + '日');
+const roughly = (n) => words(Math.floor(n / 30), n % 30);                 // もつ期間は1ヶ月を30日として数える
+function months(n) {                                                      // おおよその月数。半月きざみに丸める
+  const h = Math.round(n / 15); if (n < 15) return n + '日';
+  return h < 2 ? '半月' : Math.floor(h / 2) + 'ヶ月' + (h % 2 ? '半' : '');
+}
+function leftTo(until) {                                                  // 今日から購入目安日まで。こよみどおりに数える
+  const a = num(today()); if (until <= a) return '0日';
+  const s = new Date(a * DAY), plus = (m) => { const last = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + m + 1, 0)); return Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), Math.min(s.getUTCDate(), last.getUTCDate())) / DAY; };
+  let m = 0; while (plus(m + 1) <= until) m++;
+  return words(m, until - plus(m));
+}
 const yen = (n) => Number(n).toLocaleString('ja-JP') + '円';
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const okUrl = (u) => /^https:\/\/[^\s]+$/i.test(u || '');
@@ -251,19 +272,29 @@ function calc(it) {
 }
 
 // 保存（同じ商品は1件ずつ順番に）
+const failed = new Set(); let stale = false;                               // 保存に失敗した商品と、通信できているか
 async function save(id) {
   const running = busy.has(id);
+  failed.delete(id);
   busy.set(id, items.has(id) ? JSON.parse(JSON.stringify(items.get(id))) : null);
   if (running) return;
+  let slow = false; const wait = setTimeout(() => { slow = true; late.add(id); netLook(); }, 6000);
   try {
     while (true) {
       const v = busy.get(id);
       if (v) await db.doc('items/' + id).set(v); else await db.doc('items/' + id).delete();
       if (busy.get(id) === v) break;
     }
-  } catch (e) {
-    toast('保存できませんでした。空き容量を確認して、もう一度お試しください。');
-  } finally { busy.delete(id); }
+  } catch (e) { failed.add(id); }
+  finally { clearTimeout(wait); late.delete(id); busy.delete(id); netLook(); if (slow && !failed.size && !late.size) toast('保存できました'); }
+}
+const late = new Set();
+// 保存や通信ができていないことを、画面の上に出し続ける
+function netLook() {
+  const bad = failed.size || late.size;
+  $('net').hidden = !bad && !stale;
+  $('net').querySelector('span').textContent = bad ? 'まだ保存できていません。閉じると、今の変更が消えることがあります。' : '通信できていません。前に開いたときの内容を表示しています。';
+  $('net').querySelector('button').hidden = !failed.size;
 }
 function canSave() { if (db && loaded) return true; toast('まだ保存できる状態ではありません。少し待ってからお試しください。'); return false; }
 
@@ -281,12 +312,13 @@ function ask(what, yes) {
   $('a-yes').onclick = () => { $('ask').close(); yes(); };
   $('ask').showModal();
 }
+$('net').querySelector('button').onclick = () => { for (const id of [...failed]) save(id); netLook(); };
 $('a-no').onclick = () => $('ask').close();
 
 // 画面の切り替え
 function show(v, id) {
   if ($('ask').open) $('ask').close();
-  view = v; cur = id || null; picked = null;
+  view = v; cur = id || null; picked = null; unfold = false;
   for (const x of ['list', 'item', 'form']) $('v-' + x).hidden = x !== v;
   $('toast').hidden = true;
   draw(); scrollTo(0, 0);
@@ -345,7 +377,7 @@ function drawList() {
   $('status').hidden = true;
   const all = [...items.values()].map((it) => ({ it, c: calc(it) })).sort((a, b) => (a.c.until ?? 1e9) - (b.c.until ?? 1e9) || a.it.name.localeCompare(b.it.name, 'ja'));
   const soon = all.filter((x) => x.c.until !== undefined && x.c.until - t <= 7);
-  $('empty').hidden = all.length > 0;
+  $('empty').hidden = all.length > 0; $('sum').hidden = all.length === 0;
   $('find').hidden = all.length < 8;
   const q = $('find').hidden ? '' : $('find').value.normalize('NFKC').trim().toLowerCase();
   const hit = all.filter((x) => (x.it.name + x.it.site).normalize('NFKC').toLowerCase().includes(q));
@@ -367,7 +399,7 @@ function drawList() {
         el('button', { type: 'button', class: 'open', onclick: () => show('item', it.id) }, el('span', { class: 'nm' }, it.name), by, got),
         buyButton(it)),
       left === null ? null : el('div', { class: 'bar', style: 'color:' + color }, el('i', { style: 'width:' + pct + '%' })),
-      el('div', { class: 'meta' }, el('span', {}, it.site || 'サイト未入力'), el('span', {}, it.price ? yen(it.price) : '金額未入力'), c.days ? el('span', {}, '1つで約' + c.days + '日もつ' + (c.guess ? '（目安）' : '')) : null));
+      el('div', { class: 'meta' }, el('span', {}, it.site || 'サイト未入力'), el('span', {}, it.price ? yen(it.price) : '金額未入力'), c.days ? el('span', {}, 'おおよそ' + months(c.days) + '持つ') : null));
   };
   $('soonlist').replaceChildren(...near.map(card)); $('list').replaceChildren(...rest.map(card));
 }
@@ -376,13 +408,12 @@ function drawSum(it) {
   $('i-shop').textContent = (it.site || 'サイト未入力') + '　' + (it.price ? yen(it.price) : '金額未入力');
   const c = calc(it);
   $('i-until').textContent = c.until === undefined ? '未定' : jp(c.until);
-  $('i-dayslab').textContent = c.guess ? '1つでもつ（目安）' : '1つでもつ';
-  $('i-days').textContent = c.days ? '約' + c.days + '日' : '未定';
+  $('i-days').textContent = c.until === undefined ? '未定' : leftTo(c.until);
   $('i-lead').textContent = it.lead ? 'なくなる' + it.lead + '日前を購入目安にしています。' : '';
   if (!c.days) $('i-lead').textContent = '1回目の記録だけのときは、「商品を編集」でもつ日数の目安を入れると出ます。';
   drawTrend();
 }
-// 価格の推移：到着日ごとの1つの金額を折れ線で出す（数字の一覧は下の「購入履歴」）
+// 価格推移：到着日ごとの金額を折れ線で出す（数字の一覧は下の「購入履歴」）
 let picked = null;
 function drawTrend() {
   const it = view === 'item' && items.get(cur); if (!it) return;
@@ -393,12 +424,12 @@ function drawTrend() {
   const d = p.length > 1 ? last.y - p[p.length - 2].y : 0;
   $('t-diff').textContent = p.length < 2 ? '' : d ? '前回より' + yen(Math.abs(d)) + (d > 0 ? '高い ▲' : '安い ▼') : '前回と同じ';
   if (!enough) { $('t-read').textContent = '違う日の記録が2回分たまると、グラフが出ます。'; return; }
-  const W = Math.max(240, svg.clientWidth), H = 172, L = 26, R = 26, T = 32, B = 54;
+  const W = Math.max(240, svg.clientWidth), H = lo === hi ? 112 : 172, L = 26, R = 26, T = 32, B = 54;
   const span = Math.max(hi - lo, hi * 0.1), mid = (hi + lo) / 2;       // 小さな差を大げさに見せない
   const X = (q) => L + (q.t - p[0].t) / (last.t - p[0].t) * (W - L - R), Y = (q) => T + (0.5 - (q.y - mid) / span) * (H - T - B);
   const NS = 'http://www.w3.org/2000/svg', add = (tag, at, txt) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (txt) n.textContent = txt; svg.append(n); return n; };
-  svg.replaceChildren(); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-  svg.setAttribute('aria-label', '価格の推移。' + jp(p[0].t) + 'は' + yen(p[0].y) + '、' + jp(last.t) + 'は' + yen(last.y) + '。最も安いのは' + yen(lo) + '、最も高いのは' + yen(hi) + '。');
+  svg.replaceChildren(); svg.style.height = H + 'px'; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('aria-label', '価格推移。' + jp(p[0].t) + 'は' + yen(p[0].y) + '、' + jp(last.t) + 'は' + yen(last.y) + '。最も安いのは' + yen(lo) + '、最も高いのは' + yen(hi) + '。');
   add('line', { x1: 0, x2: W, y1: H - 24, y2: H - 24, stroke: '#d3ddd7' });
   add('polyline', { points: p.map((q) => X(q) + ',' + Y(q)).join(' '), fill: 'none', stroke: '#1f3d36', 'stroke-width': 2, 'stroke-linejoin': 'round' });
   const now = p.find((q) => q.id === picked) || last;
@@ -416,13 +447,21 @@ function drawTrend() {
   svg.onclick = (e) => { const x = (e.clientX - svg.getBoundingClientRect().left) * W / svg.clientWidth; picked = p.reduce((a, q) => (Math.abs(X(q) - x) < Math.abs(X(a) - x) ? q : a)).id; drawTrend(); };
 }
 addEventListener('resize', drawTrend);
+let unfold = false;
+function foldLook() {
+  const n = $('i-old').children.length;
+  $('i-more').hidden = !n; $('i-old').hidden = !n || !unfold;
+  $('i-more').textContent = unfold ? '前の履歴を閉じる ▲' : 'それより前の履歴を見る（' + n + '件） ▼';
+  $('i-more').setAttribute('aria-expanded', String(unfold));
+}
+$('i-more').onclick = () => { unfold = !unfold; foldLook(); };
 function drawItem() {
   const it = items.get(cur);
   if (!it) return show('list');
   $('i-name').textContent = it.name;
   drawSum(it);
   const rows = [...(it.records || [])].sort((a, b) => (dayOf(b) ?? 1e9) - (dayOf(a) ?? 1e9));
-  $('i-rows').replaceChildren(...(rows.length ? rows.map((r) => {
+  const cards = rows.map((r) => {
     const wait = el('p', { class: 'wait' }, '到着日が空です。届く予定の日を入れてください。'); wait.hidden = !!r.arrived || !r.bought;
     const f = (key, label, sm) => {
       const i = el('input', sm ? { type: 'text', inputmode: 'numeric', maxlength: key === 'n' ? 2 : 8, autocomplete: 'off' } : { type: 'date' });
@@ -437,9 +476,9 @@ function drawItem() {
           return { ...x, records, price: key === 'price' && v && newest ? v : x.price };   // 一番新しい記録の金額は、商品の金額にも反映
         }, true);
       });
-      return el('label', { class: sm ? 'sm' : '' }, label, i);
+      return el('label', { class: key }, label, i);
     };
-    return el('div', { class: 'card rec' }, f('arrived', '到着日'), f('price', '1つの金額（円）', true), f('n', '個数', true),
+    return el('div', { class: 'card rec' }, f('arrived', '到着日'), f('price', '金額', true), f('n', '個数', true),
       el('button', { type: 'button', 'aria-label': 'この記録を消す', onclick: () => {
         const now = items.get(it.id)?.records.find((q) => q.id === r.id);
         if (now) ask((now.arrived ? '到着日が' + jp(num(now.arrived)) + 'の記録' : '到着日が空の記録') + (now.price ? '（' + yen(now.price) + '）' : ''), () => {
@@ -449,7 +488,9 @@ function drawItem() {
         }
         });
       } }, '消す'), wait);
-  }) : [el('p', { class: 'card note' }, 'まだ記録がありません。「過去購入履歴」を押すと足せます。')]));
+  });
+  $('i-old').replaceChildren(...cards.slice(3)); foldLook();                // 4回目より前は折りたたむ
+  $('i-rows').replaceChildren(...(cards.length ? cards.slice(0, 3) : [el('p', { class: 'card note' }, 'まだ記録がありません。「過去購入履歴」を押すと足せます。')]));
 }
 // 入力中の欄を作り直さないよう、日付の変更では上の数字だけ描き直す
 function patch(id, fn, quiet) {
@@ -464,8 +505,8 @@ $('i-past').onclick = () => { if (patch(cur, (x) => ({ ...x, records: [...x.reco
 $('i-back').onclick = () => show('list');
 // 確定：日付などは変えた時点で保存済み。日付の空きだけ確かめて、一覧に戻る
 $('i-ok').onclick = () => {
-  const blank = [...$('i-rows').querySelectorAll('.rec')].filter((x) => x.querySelector('.wait').hidden).map((x) => x.querySelector('input')).find((i) => !i.value);
-  if (blank) { blank.scrollIntoView({ block: 'center' }); blank.focus(); return toast('到着日を入れるか、いらない記録を消してください'); }
+  const blank = [...document.querySelectorAll('#i-rows .rec, #i-old .rec')].filter((x) => x.querySelector('.wait').hidden).map((x) => x.querySelector('input')).find((i) => !i.value);
+  if (blank) { if ($('i-old').contains(blank)) { unfold = true; foldLook(); } blank.scrollIntoView({ block: 'center' }); blank.focus(); return toast('到着日を入れるか、いらない記録を消してください'); }
   show('list'); toast('記録を確定しました');
 };
 $('i-edit').onclick = () => openForm(cur);
@@ -521,7 +562,7 @@ function openForm(id) {
   for (const e of ['e-name', 'e-url', 'e-price']) $(e).hidden = true;
   const c = calc({ records: it.records });        // 記録から計算できる商品では、目安の入力欄を出さない
   $('guessbox').hidden = !!c.days; $('autodays').hidden = !c.days;
-  $('autodays').textContent = c.days ? '1つで約' + c.days + '日もちます（到着日の記録から計算）。' : '';
+  $('autodays').textContent = c.days ? '1つで約' + roughly(c.days) + 'もちます（到着日の記録から計算）。' : '';
   formLook(); formWas = formNow();
 }
 const leaveForm = () => (cur ? show('item', cur) : show('list'));
@@ -564,7 +605,6 @@ function goBack() {
   if (d.view === 'item') return show('item', d.cur);
   openForm(d.cur); formIds.forEach((i, k) => { $(i).value = d.f[k] ?? ''; }); $(['s-y', 's-a', 's-o'][d.s] || 's-y').checked = true; siteBox(); formLook();
 }
-
 // 保存先：このスマホの中（IndexedDB）
 const images = new Map();
 let idb = null, refresh = () => {};
@@ -625,19 +665,21 @@ drawList();
   const fail = (m) => { if (!loaded) { $('status').textContent = m; $('status').hidden = false; } };
   const timer = setTimeout(() => fail('読み込みに時間がかかっています。アプリを開き直してください。'), 10000);
   try { await openStore(); } catch (e) { clearTimeout(timer); return fail('この画面ではデータを保存できません。プライベートモードなら、普通の画面で開いてください。'); }
+  let offline;
   db.collection('items').onSnapshot((snap) => {
     if (!loaded && snap.metadata?.fromCache && !snap.docs.length) return;   // 空の控えだけでは「商品なし」と決めない
-    clearTimeout(timer);
+    clearTimeout(timer); clearTimeout(offline);
+    if (snap.metadata?.fromCache) offline = setTimeout(() => { stale = true; netLook(); }, 8000); else { stale = false; netLook(); }
     const seen = new Set(); let changed = !loaded;
     for (const d of snap.docs) {
       const v = d.data(), id = d.id; seen.add(id);
-      if (busy.has(id) || typeof v?.name !== 'string') continue;
+      if (busy.has(id) || failed.has(id) || typeof v?.name !== 'string') continue;
       if (JSON.stringify(items.get(id)) !== JSON.stringify(v)) { items.set(id, JSON.parse(JSON.stringify(v))); changed = true; }
     }
-    for (const id of [...items.keys()]) if (!seen.has(id) && !busy.has(id)) { items.delete(id); changed = true; }
+    for (const id of [...items.keys()]) if (!seen.has(id) && !busy.has(id) && !failed.has(id)) { items.delete(id); changed = true; }
     loaded = true;
     if (back) return goBack();
-    if (changed && !(view === 'item' && $('i-rows').contains(document.activeElement))) draw();
+    if (changed && !(view === 'item' && ($('i-rows').contains(document.activeElement) || $('i-old').contains(document.activeElement)))) draw();
   }, () => { clearTimeout(timer); fail('このデータを見る権限がないか、読み込みに失敗しました。'); });
 })();
 }
